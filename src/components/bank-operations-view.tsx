@@ -44,6 +44,7 @@ import {
 import { Spinner } from "@/components/ui/spinner";
 import { DocumentChunkModal } from "./document-chunk-modal";
 import { withBasePath } from "@/lib/base-path";
+import { formatDurationMs, operationDurationMs } from "@/lib/relative-time";
 
 interface Operation {
   id: string;
@@ -52,6 +53,8 @@ interface Operation {
   document_id: string | null;
   created_at: string;
   updated_at?: string | null;
+  started_at?: string | null;
+  completed_at?: string | null;
   status: string;
   error_message: string | null;
   next_retry_at?: string | null;
@@ -298,6 +301,14 @@ export function BankOperationsView({
     if (secs < 60) return t("heartbeat.secondsAgo", { secs });
     if (secs < 3600) return t("heartbeat.minutesAgo", { mins: Math.floor(secs / 60) });
     return t("heartbeat.hoursAgo", { hours: Math.floor(secs / 3600) });
+  };
+
+  // Start to end, or start to now while it runs: `nowMs` ticks every second while anything
+  // is processing, so a running operation's duration counts up and a stuck one stands out.
+  // Both times come from the list row, which older dataplanes omit — hence the "—".
+  const formatRunTime = (startedAt?: string | null, endedAt?: string | null): string => {
+    const ms = operationDurationMs(startedAt, endedAt, nowMs);
+    return ms === null ? "—" : formatDurationMs(ms);
   };
 
   // Render the last-known progress snapshot for a running operation. The worker writes
@@ -669,6 +680,7 @@ export function BankOperationsView({
                     <TableHead className="w-[100px]">{t("table.id")}</TableHead>
                     <TableHead>{t("table.type")}</TableHead>
                     <TableHead>{t("table.created")}</TableHead>
+                    <TableHead>{t("field.duration")}</TableHead>
                     <TableHead>{t("field.updated")}</TableHead>
                     {/* Fixed width so the row doesn't reflow when the inline progress
                         appears/disappears as an operation starts or finishes. */}
@@ -701,6 +713,9 @@ export function BankOperationsView({
                       </TableCell>
                       <TableCell className="text-sm text-muted-foreground">
                         {new Date(op.created_at).toLocaleString()}
+                      </TableCell>
+                      <TableCell className="text-sm text-muted-foreground whitespace-nowrap tabular-nums">
+                        {formatRunTime(op.started_at, op.completed_at)}
                       </TableCell>
                       <TableCell
                         className="text-sm text-muted-foreground"

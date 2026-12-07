@@ -763,6 +763,7 @@
       "type": "タイプ",
       "created": "作成日時",
       "updated": "更新日時",
+      "duration": "所要時間",
       "completed": "完了日時",
       "progress": "進捗",
       "lastHeartbeat": "最終更新"
