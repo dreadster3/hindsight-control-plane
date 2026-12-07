@@ -1,6 +1,38 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { formatWatermark } from "@/lib/relative-time";
+import { formatDurationMs, formatWatermark, operationDurationMs } from "@/lib/relative-time";
+
+describe("formatDurationMs", () => {
+  it("picks a unit that fits", () => {
+    expect(formatDurationMs(850)).toBe("850ms");
+    expect(formatDurationMs(12_400)).toBe("12.4s");
+    expect(formatDurationMs(185_000)).toBe("3m 05s");
+    expect(formatDurationMs(7_620_000)).toBe("2h 07m");
+  });
+});
+
+describe("operationDurationMs", () => {
+  const start = "2026-01-15T10:31:00Z";
+
+  it("is null until a worker starts the operation", () => {
+    expect(operationDurationMs(null, null, Date.parse(start))).toBeNull();
+  });
+
+  it("measures start to end once it ended", () => {
+    expect(operationDurationMs(start, "2026-01-15T10:33:00Z", 0)).toBe(120_000);
+  });
+
+  it("counts up to now while it runs", () => {
+    expect(operationDurationMs(start, null, Date.parse(start) + 5000)).toBe(5000);
+  });
+
+  it("is null when a timestamp is unparseable", () => {
+    expect(operationDurationMs("not-a-date", null, Date.parse(start))).toBeNull();
+    expect(operationDurationMs("not-a-date", "2026-01-15T10:33:00Z", 0)).toBeNull();
+    expect(operationDurationMs(start, "not-a-date", 0)).toBeNull();
+    expect(operationDurationMs(start, null, Number.NaN)).toBeNull();
+  });
+});
 
 afterEach(() => {
   vi.useRealTimers();

@@ -763,6 +763,7 @@
       "type": "類型",
       "created": "建立時間",
       "updated": "更新時間",
+      "duration": "耗時",
       "completed": "完成時間",
       "progress": "進度",
       "lastHeartbeat": "最後心跳"

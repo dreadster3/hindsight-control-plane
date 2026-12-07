@@ -904,6 +904,10 @@ export class ControlPlaneClient {
         mental_model_id?: string | null;
         created_at: string;
         updated_at?: string | null;
+        /** When a worker picked it up (last attempt); null while queued and on parent batches. */
+        started_at?: string | null;
+        /** When it completed, failed or was cancelled; null while it runs. */
+        completed_at?: string | null;
         status: string;
         error_message: string | null;
         /** For a pending operation, a value in the future means the worker is

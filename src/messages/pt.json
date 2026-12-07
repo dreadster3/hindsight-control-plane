@@ -763,6 +763,7 @@
       "type": "Tipo",
       "created": "Criada",
       "updated": "Atualizada",
+      "duration": "Duração",
       "completed": "Concluída",
       "progress": "Progresso",
       "lastHeartbeat": "Último sinal"
