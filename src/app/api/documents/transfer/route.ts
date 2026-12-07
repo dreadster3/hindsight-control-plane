@@ -126,13 +126,22 @@ export async function GET(request: NextRequest) {
     }
 
     const body = await response.arrayBuffer();
+    // Same shape as the dataplane's header: an ASCII stand-in in `filename` plus
+    // the exact name in `filename*` (RFC 6266 / RFC 5987). A raw non-ASCII bank id
+    // in the header threw on the Latin-1 encoding and turned the download into a 500.
+    const name = `${bankId}-documents.zip`;
+    // encodeURIComponent leaves ' ( ) * raw, and those are not RFC 5987 attr-chars.
+    const encodedName = encodeURIComponent(name).replace(
+      /['()*]/g,
+      (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`
+    );
     return new NextResponse(body, {
       status: 200,
       headers: {
         "Content-Type": "application/zip",
         "Content-Disposition":
           response.headers.get("content-disposition") ||
-          `attachment; filename="${bankId}-documents.zip"`,
+          `attachment; filename="${name.replace(/[^A-Za-z0-9._-]/g, "_")}"; filename*=UTF-8''${encodedName}`,
       },
     });
   } catch (error) {
