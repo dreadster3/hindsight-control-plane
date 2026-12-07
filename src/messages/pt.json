@@ -1547,6 +1547,8 @@
   "llmRequestsView": {
     "metricCalls": "Chamadas",
     "metricTokens": "Tokens",
+    "metricTime": "Tempo",
+    "metricFailures": "Falhas",
     "tokensInput": "Entrada",
     "tokensOutput": "Saída",
     "tokensThoughts": "Raciocínio",
@@ -1617,6 +1619,9 @@
     "memoriesSource": "Memórias de origem ({count}):",
     "summaryCalls": "chamadas",
     "summaryTokens": "tokens",
+    "summaryTime": "tempo em chamadas",
+    "summaryFailures": "chamadas com falha",
+    "timeNote": "Soma da duração de cada chamada. As chamadas rodam em paralelo, então pode passar do tempo decorrido.",
     "periodLabel": "Período",
     "showLabel": "Mostrar",
     "linesLabel": "Linhas",
