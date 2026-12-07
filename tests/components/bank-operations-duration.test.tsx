@@ -71,11 +71,18 @@ afterEach(() => {
 });
 
 describe("BankOperationsView duration column", () => {
-  it("heads the table with Duration and no Started or Ended", async () => {
+  it("orders the columns id, type, created, duration, updated, status, actions", async () => {
     render(<BankOperationsView />);
-    expect(await screen.findByText("field.duration")).not.toBeNull();
-    expect(screen.queryByText("field.started")).toBeNull();
-    expect(screen.queryByText("field.ended")).toBeNull();
+    await waitFor(() => expect(listOperations).toHaveBeenCalled());
+    expect(screen.getAllByRole("columnheader").map((cell) => cell.textContent)).toEqual([
+      "table.id",
+      "table.type",
+      "table.created",
+      "field.duration",
+      "field.updated",
+      "table.status",
+      "table.actions",
+    ]);
   });
 
   it("shows the run time, and an em dash when the row reports no start", async () => {

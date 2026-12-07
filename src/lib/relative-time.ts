@@ -89,6 +89,8 @@ export function operationDurationMs(
   nowMs: number
 ): number | null {
   if (!startedAt) return null;
+  const start = Date.parse(startedAt);
   const end = endedAt ? Date.parse(endedAt) : nowMs;
-  return Math.max(0, end - Date.parse(startedAt));
+  // An unparseable timestamp parses to NaN, which would render as "NaNm NaNs".
+  return Number.isFinite(start) && Number.isFinite(end) ? Math.max(0, end - start) : null;
 }

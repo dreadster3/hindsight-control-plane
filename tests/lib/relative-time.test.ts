@@ -25,6 +25,13 @@ describe("operationDurationMs", () => {
   it("counts up to now while it runs", () => {
     expect(operationDurationMs(start, null, Date.parse(start) + 5000)).toBe(5000);
   });
+
+  it("is null when a timestamp is unparseable", () => {
+    expect(operationDurationMs("not-a-date", null, Date.parse(start))).toBeNull();
+    expect(operationDurationMs("not-a-date", "2026-01-15T10:33:00Z", 0)).toBeNull();
+    expect(operationDurationMs(start, "not-a-date", 0)).toBeNull();
+    expect(operationDurationMs(start, null, Number.NaN)).toBeNull();
+  });
 });
 
 afterEach(() => {
