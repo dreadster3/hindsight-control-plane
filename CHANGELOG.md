@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.3.0](https://github.com/dreadster3/hindsight-control-plane/compare/v0.2.1...v0.3.0) (2026-12-07)
+
+
+### Features
+
+* **ui:** add duration column to operations table ([#32](https://github.com/dreadster3/hindsight-control-plane/issues/32)) ([b9264df](https://github.com/dreadster3/hindsight-control-plane/commit/b9264dfb5f0523c9881b046be727812dc82ffb33))
+* **ui:** add running total to memories activity ([#35](https://github.com/dreadster3/hindsight-control-plane/issues/35)) ([89aa859](https://github.com/dreadster3/hindsight-control-plane/commit/89aa8590d6d62a9609f48cb59ef69dec9e96bf0c))
+* **ui:** add time and failures llm chart metrics ([#34](https://github.com/dreadster3/hindsight-control-plane/issues/34)) ([54f96ce](https://github.com/dreadster3/hindsight-control-plane/commit/54f96cecf21612c7c5cd1ca8036bd98aa0680e43))
+* **ui:** show queued refreshing retrying states ([#36](https://github.com/dreadster3/hindsight-control-plane/issues/36)) ([92989e1](https://github.com/dreadster3/hindsight-control-plane/commit/92989e1f6341a89a483092c074aa88bd3b475851))
+
+
+### Bug Fixes
+
+* **api:** remove double gzip on graph route ([#31](https://github.com/dreadster3/hindsight-control-plane/issues/31)) ([49ef699](https://github.com/dreadster3/hindsight-control-plane/commit/49ef699b217571dfe4b6f4e69e2e8b0e2a11e2a5))
+* **api:** rfc 6266 content-disposition on export ([#30](https://github.com/dreadster3/hindsight-control-plane/issues/30)) ([5059f86](https://github.com/dreadster3/hindsight-control-plane/commit/5059f86a68abd1410ed34edff320aaa3bb182f50))
+
 ## [0.2.1](https://github.com/dreadster3/hindsight-control-plane/compare/v0.2.0...v0.2.1) (2026-11-22)
 
 
