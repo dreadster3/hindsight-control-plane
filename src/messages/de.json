@@ -2567,7 +2567,7 @@
       "empty": "Noch keine Wissensbänke.",
       "noSearchResults": "Keine Wissensbank passt zu deiner Suche.",
       "create": "Neue Wissensbank",
-      "countsLegend": "Dokumente · Abschnitte"
+      "emptyBank": "leer"
     },
     "home": {
       "documents": "Dokumente",

@@ -2567,7 +2567,7 @@
       "empty": "Aún no hay bancos de conocimiento.",
       "noSearchResults": "Ningún banco de conocimiento coincide con tu búsqueda.",
       "create": "Nuevo banco de conocimiento",
-      "countsLegend": "docs · fragmentos"
+      "emptyBank": "vacío"
     },
     "home": {
       "documents": "Documentos",
