@@ -543,6 +543,27 @@ export function TraceDialog({
   }, [open, entry, bankId]);
 
   const selected = spans.find((s) => s.id === selectedId) ?? entry;
+  // The list carries only a preview of each call's input/output: load the selected
+  // call in full, and show the preview until it arrives (or if an older dataplane
+  // has no single-request endpoint).
+  const [full, setFull] = useState<LLMRequestEntry | null>(null);
+  const selectedRequestId = selected?.id;
+  useEffect(() => {
+    if (!open || !selectedRequestId) return;
+    let cancelled = false;
+    client
+      .getLLMRequest(bankId, selectedRequestId, { suppressErrorToast: true })
+      .then((data) => {
+        if (!cancelled) setFull(data);
+      })
+      .catch(() => {
+        // Keep showing the list preview; no toast for an unsupported/absent request.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [open, bankId, selectedRequestId]);
+  const details = full && full.id === selected?.id ? full : selected;
   const startTimes = spans
     .map((s) => (s.started_at ? new Date(s.started_at).getTime() : NaN))
     .filter((n) => !isNaN(n));
@@ -644,7 +665,7 @@ export function TraceDialog({
             )}
           </div>
           <div className="overflow-y-auto pr-1">
-            {selected && <SpanDetails entry={selected} t={t} />}
+            {details && <SpanDetails entry={details} t={t} />}
           </div>
         </div>
       </DialogContent>
