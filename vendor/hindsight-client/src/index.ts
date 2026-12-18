@@ -1861,6 +1861,8 @@ export class HindsightClient {
       q?: string;
       limit?: number;
       offset?: number;
+      /** The previous page's `next_cursor`: resumes right after it (same filters, no `offset`). */
+      cursor?: string;
       /** Time axis to filter and order by; `updated_at` is the default ordering. */
       timeField?: "created_at" | "updated_at";
       /** ISO-8601, inclusive. */
@@ -1877,6 +1879,7 @@ export class HindsightClient {
         q: options?.q,
         limit: options?.limit,
         offset: options?.offset,
+        cursor: options?.cursor,
         time_field: options?.timeField,
         start_date: options?.startDate,
         end_date: options?.endDate,

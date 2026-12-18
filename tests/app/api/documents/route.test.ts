@@ -23,6 +23,8 @@ vi.mock("@/lib/sdk-response", () => ({
   respondWithSdk: vi.fn(() => new Response(null, { status: 200 })),
 }));
 
+import { respondWithSdk } from "@/lib/sdk-response";
+
 import { DELETE, GET, PATCH } from "@/app/api/documents/route";
 
 function makeRequest(url: string): NextRequest {
@@ -43,6 +45,47 @@ describe("GET /api/documents", () => {
 
     expect(listDocuments).toHaveBeenCalledTimes(1);
     expect(listDocuments.mock.calls[0][0].query).toMatchObject({ q: "my-doc-id" });
+  });
+
+  it("forwards the previous page's `cursor` to the dataplane", async () => {
+    await GET(makeRequest("http://localhost/api/documents?bank_id=b1&limit=25&cursor=abc"));
+
+    expect(listDocuments.mock.calls[0][0].query).toMatchObject({
+      limit: 25,
+      cursor: "abc",
+    });
+  });
+
+  it("falls back to `offset` paging when no cursor is given", async () => {
+    await GET(makeRequest("http://localhost/api/documents?bank_id=b1&limit=25&offset=50"));
+
+    const query = listDocuments.mock.calls[0][0].query;
+    expect(query).toMatchObject({ limit: 25, offset: 50 });
+    expect(query.cursor).toBeUndefined();
+  });
+
+  it("treats an empty `cursor` as absent and keeps offset paging", async () => {
+    await GET(makeRequest("http://localhost/api/documents?bank_id=b1&limit=25&offset=50&cursor="));
+
+    const query = listDocuments.mock.calls[0][0].query;
+    expect(query.offset).toBe(50);
+    expect(query.cursor).toBeUndefined();
+  });
+
+  it("returns an older dataplane page without `next_cursor` intact", async () => {
+    const oldPage = { items: [{ id: "doc-1" }], total: 1, limit: 25, offset: 0 };
+    listDocuments.mockResolvedValueOnce({ data: oldPage, error: undefined });
+
+    const response = await GET(
+      makeRequest("http://localhost/api/documents?bank_id=b1&limit=25&offset=0")
+    );
+
+    expect(response.status).toBe(200);
+    expect(respondWithSdk).toHaveBeenCalledWith(
+      { data: oldPage, error: undefined },
+      "Failed to fetch documents",
+      expect.objectContaining({ request: expect.anything() })
+    );
   });
 
   it("omits `q` when no search term is provided", async () => {
