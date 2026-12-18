@@ -3,6 +3,7 @@ import type { NextRequest } from "next/server";
 import { DATAPLANE_URL, getDataplaneHeaders } from "@/lib/hindsight-client";
 import { dataplaneToken } from "@/lib/auth/dataplane-token";
 import { isOidcEnabled } from "@/lib/auth/oidc-config";
+import { wrappedEnabled } from "@/lib/wrapped";
 
 function controlPlaneFeatures() {
   return {
@@ -40,6 +41,11 @@ export async function GET(request: NextRequest) {
   }
 
   const features = (data.features ?? {}) as Record<string, boolean>;
-  data.features = { ...features, ...controlPlaneFeatures() };
+  data.features = {
+    ...features,
+    ...controlPlaneFeatures(),
+    // Wrapped is on only when the dataplane reports it, with an env kill switch.
+    wrapped: features.wrapped === true && wrappedEnabled(),
+  };
   return NextResponse.json(data, { status: 200 });
 }
