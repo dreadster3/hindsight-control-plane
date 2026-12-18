@@ -14,6 +14,7 @@ import { describe, expect, it } from "vitest";
  * block there means adding it here, and this test says so before a user finds out.
  */
 const FIELDS = [
+  "default_timezone",
   "entities_allow_free_form",
   // Run settings: named in the same catalogue, though they produce no block.
   "retain_chunk_size",
@@ -38,6 +39,7 @@ const SECTIONS = ["bank_identity", "directives", "disposition"];
 // The consolidation mission's slot is always filled — unset just means the built-in
 // default. Run settings never appear as blocks at all, so they have no off-state.
 const ALWAYS_ACTIVE = new Set([
+  "default_timezone",
   "observations_mission",
   "retain_chunk_size",
   "retain_structured_chunk_size",
