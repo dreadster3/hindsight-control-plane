@@ -21,7 +21,6 @@ export interface KnowledgeBank {
   ready_count: number;
   pending_count: number;
   failed_count: number;
-  total_bytes: number;
   documents_by_media_type: Partial<Record<MediaType, number>>;
 }
 
