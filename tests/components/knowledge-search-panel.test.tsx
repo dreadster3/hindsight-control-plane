@@ -22,6 +22,11 @@ vi.mock("@/lib/api", () => ({
 
 const { KnowledgeSearchPanel } = await import("@/components/knowledge-search-panel");
 
+// Radix Select calls these, and jsdom has neither.
+Element.prototype.scrollIntoView ??= () => {};
+Element.prototype.hasPointerCapture ??= () => false;
+Element.prototype.releasePointerCapture ??= () => {};
+
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
@@ -91,6 +96,28 @@ describe("KnowledgeSearchPanel", () => {
     fireEvent.click(screen.getByText("submit"));
     await waitFor(() => expect(searchKnowledgeBank).toHaveBeenCalledTimes(1));
     expect(searchKnowledgeBank.mock.calls[0][1]).toMatchObject({ query: "red", tag_groups: groups });
+  });
+
+  it("sends the selected tag mode, with exact filtering even with no tags", async () => {
+    searchKnowledgeBank.mockResolvedValue({ results: [] });
+    render(<KnowledgeSearchPanel bankId="docs" />);
+    fireEvent.change(screen.getByLabelText("placeholder"), { target: { value: "ship" } });
+    fireEvent.click(screen.getByText("options"));
+
+    fireEvent.keyDown(screen.getByRole("combobox", { name: "tagsMatch" }), { key: "Enter" });
+    fireEvent.click(await screen.findByRole("option", { name: "tagsMatchExact" }));
+    fireEvent.click(screen.getByText("submit"));
+    await waitFor(() => expect(searchKnowledgeBank).toHaveBeenCalledTimes(1));
+    expect(searchKnowledgeBank.mock.calls[0][1]).toMatchObject({ tags: [], tags_match: "exact" });
+
+    const tagInput = screen.getByPlaceholderText("filterByTagPlaceholder");
+    fireEvent.change(tagInput, { target: { value: "v2" } });
+    fireEvent.keyDown(tagInput, { key: "Enter" });
+    fireEvent.keyDown(screen.getByRole("combobox", { name: "tagsMatch" }), { key: "Enter" });
+    fireEvent.click(await screen.findByRole("option", { name: "tagsMatchAnyStrict" }));
+    fireEvent.click(screen.getByText("submit"));
+    await waitFor(() => expect(searchKnowledgeBank).toHaveBeenCalledTimes(2));
+    expect(searchKnowledgeBank.mock.calls[1][1]).toMatchObject({ tags: ["v2"], tags_match: "any_strict" });
   });
 
   it("shows results as one ranked list, in the server's order", async () => {

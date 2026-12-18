@@ -36,7 +36,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
 import { TagFilterInput } from "@/components/tag-filter-input";
 import type { TagGroup } from "@/lib/api";
-import type { TagsMatch } from "@/lib/tag-filter-params";
+import { isTagFilterActive, type TagsMatch } from "@/lib/tag-filter-params";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Spinner } from "@/components/ui/spinner";
@@ -135,8 +135,7 @@ export function KnowledgeSearchPanel({ bankId }: { bankId: string }) {
       ...(query.trim() ? { query: query.trim() } : {}),
       ...(image ? { query_image: image.base64 } : {}),
       ...(video ? { query_video: video.base64 } : {}),
-      // exact with no tags still filters: it selects the untagged documents, as memory recall does.
-      ...(tags.length || tagsMatch === "exact" ? { tags, tags_match: tagsMatch } : {}),
+      ...(isTagFilterActive({ tags, tags_match: tagsMatch }) ? { tags, tags_match: tagsMatch } : {}),
       ...(parsedGroups ? { tag_groups: parsedGroups } : {}),
       ...(mediaTypes.length ? { media_types: mediaTypes } : {}),
       // Always traced, as the Recall view is: the Trace tab and each result's score read it.
