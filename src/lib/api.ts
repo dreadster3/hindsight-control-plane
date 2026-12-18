@@ -69,6 +69,21 @@ export type RetainContentBlock =
   | { type: "image"; source: RetainAttachmentSource }
   | { type: "file"; source: RetainAttachmentSource; filename?: string };
 
+/** `GET /banks/{id}/stats/summary`: one bank's window, summed up by the server. */
+export interface StatsSummary {
+  bank_id: string;
+  start_date: string;
+  end_date: string;
+  /** Memories per UTC hour by fact type; only hours that have memories. */
+  hours: Array<{ time: string; world: number; experience: number; observation: number }>;
+  /** Every answer below is null when the bank's memory store can't give it. */
+  documents: number | null;
+  harnesses: Array<{ name: string; count: number }> | null;
+  entities: Array<{ name: string; count: number }> | null;
+  strongest_observation: { text: string; time: string; proof_count: number | null } | null;
+  first_memory: { text: string; time: string } | null;
+}
+
 /** A session's flags and how its saves are retained (`settings` on its summary). */
 export interface SessionSettings {
   /** The conversation is saved into its document (memories are extracted from it). */
@@ -1064,6 +1079,12 @@ export class ControlPlaneClient {
         `/memories-timeseries?period=${encodeURIComponent(period)}&time_field=${encodeURIComponent(timeField)}`
       )
     );
+  }
+
+  /** A bank's memories and documents between two dates, summed up by the server. */
+  async getStatsSummary(bankId: string, startDate: string, endDate: string) {
+    const query = new URLSearchParams({ start_date: startDate, end_date: endDate });
+    return this.fetchApi<StatsSummary>(bankStatsApi(bankId, `/summary?${query}`));
   }
 
   /**
