@@ -2759,6 +2759,7 @@
     "observations": "Observações",
     "filesMode": "Arquivos",
     "constellationMode": "Constelação",
-    "sourcesLegend": "fontes"
+    "sourcesLegend": "fontes",
+    "refresh": "Atualizar"
   }
 }
