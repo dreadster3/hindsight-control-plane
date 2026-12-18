@@ -294,6 +294,19 @@ export type { TagsMatch };
 /** Tag filter for the page tree and search (recall's tags / tags_match). */
 export type PageTagFilter = TagFilter;
 
+/** Per-hit scores of page search (the dataplane's PageSearchScores). */
+export interface PageSearchScores {
+  final: number;
+  semantic: number | null;
+  keyword: number | null;
+}
+
+/** Score floors for page search's two arms; page search runs no reranker. */
+export interface PageSearchMinScores {
+  semantic?: number | null;
+  keyword?: number | null;
+}
+
 /** `&tags=..&tags_match=..`, or "" when the filter is empty. */
 function pageTagQuery(filter?: PageTagFilter): string {
   const params = new URLSearchParams();
@@ -1056,19 +1069,30 @@ export class ControlPlaneClient {
   /**
    * Hybrid search (BM25 + vector) across a bank's pages.
    */
-  async searchPages(bankId: string, q: string, limit = 10, filter?: PageTagFilter) {
+  async searchPages(
+    bankId: string,
+    q: string,
+    limit = 10,
+    filter?: PageTagFilter,
+    minScores?: PageSearchMinScores
+  ) {
+    const minScoresParam = minScores
+      ? `&min_scores=${encodeURIComponent(JSON.stringify(minScores))}`
+      : "";
     return this.fetchApi<{
       results: Array<{
         id: string;
         name: string;
         mental_model_id: string | null;
         snippet: string;
-        score: number;
+        scores?: PageSearchScores;
+        /** Older dataplanes return `score` instead of `scores`; read `scores.final` first. */
+        score?: number;
         updated_at: string | null;
       }>;
       total: number;
     }>(
-      `/api/pages/search?bank_id=${encodeURIComponent(bankId)}&q=${encodeURIComponent(q)}&limit=${limit}${pageTagQuery(filter)}`
+      `/api/pages/search?bank_id=${encodeURIComponent(bankId)}&q=${encodeURIComponent(q)}&limit=${limit}${pageTagQuery(filter)}${minScoresParam}`
     );
   }
 
