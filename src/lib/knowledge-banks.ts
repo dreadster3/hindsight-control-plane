@@ -132,7 +132,6 @@ export interface KnowledgeSearchTraceHit {
   passage_score: number;
   with_document: number;
   keyword: number;
-  reference_page: boolean;
 }
 
 /** One step of filling max_tokens, in order. */
@@ -159,7 +158,7 @@ export interface KnowledgeSearchTrace {
   timings_ms: Record<string, number>;
   /** Step 1: each candidate search's own list, best first. */
   candidate_searches: {
-    name: "vector" | "extra_vectors" | "keyword";
+    name: "vector" | "extra_vectors" | "keyword" | "document";
     results: { document_id: string; index: number; score: number }[];
   }[];
   /** Every candidate scored, best first. */

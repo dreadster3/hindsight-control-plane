@@ -38,7 +38,6 @@ const hit = (rank: number) => ({
   passage_score: 0.8,
   with_document: 0.85 - rank / 1000,
   keyword: rank === 1 ? 2.5 : 0,
-  reference_page: false,
 });
 
 const trace = (n: number) => ({
@@ -92,6 +91,30 @@ describe("KnowledgeSearchTraceView", () => {
     fireEvent.click(screen.getByText("arm_keyword"));
     expect(screen.getByText("snippet 1")).toBeTruthy();
     expect(screen.getByText("armScore 0.500")).toBeTruthy();
+  });
+
+  it("does not render a document arm when the trace omits it", () => {
+    render(<KnowledgeSearchTraceView trace={trace(3)} />);
+    expect(screen.queryByText("arm_document")).toBeNull();
+    expect(screen.queryByText("arm_document_help")).toBeNull();
+  });
+
+  it("opens the document arm to its own list and scores when the trace carries it", () => {
+    const withDocument = {
+      ...trace(3),
+      candidate_searches: [
+        ...trace(3).candidate_searches,
+        {
+          name: "document" as const,
+          results: [{ document_id: "d1", index: 1, score: 0.42 }],
+        },
+      ],
+    };
+    render(<KnowledgeSearchTraceView trace={withDocument} />);
+    expect(screen.getByText("arm_document_help")).toBeTruthy();
+    fireEvent.click(screen.getByText("arm_document"));
+    expect(screen.getByText("snippet 1")).toBeTruthy();
+    expect(screen.getByText("armScore 0.420")).toBeTruthy();
   });
 
   it("shows how max_tokens was filled, step by step with the running total", () => {
