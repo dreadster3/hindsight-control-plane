@@ -3,10 +3,10 @@ import { requireSession } from "@/lib/auth/require-session";
 import { NextRequest, NextResponse } from "next/server";
 import { localizeApiErrorPayload } from "@/lib/i18n/api-errors";
 import {
-  DATAPLANE_URL,
   dataplaneBankUrl,
   dataplaneFileDownloadUrl,
   getDataplaneHeaders,
+  legacyDataplaneDownloadUrl,
 } from "@/lib/hindsight-client";
 import { dataplaneToken } from "@/lib/auth/dataplane-token";
 
@@ -16,29 +16,6 @@ import { dataplaneToken } from "@/lib/auth/dataplane-token";
 // back so the caller still gets a single zip download.
 const EXPORT_POLL_INTERVAL_MS = 1500;
 const EXPORT_TIMEOUT_MS = 5 * 60 * 1000;
-const LEGACY_DOWNLOAD_PREFIX = "/v1/default/files/download/";
-
-/**
- * Older dataplanes (before `result_metadata.storage_key`) report a dataplane path
- * in `download_url`. Accept it only on the file-download endpoint, with the same
- * traversal guard as `dataplaneFileDownloadUrl`.
- */
-function legacyDownloadUrl(downloadUrl: unknown): string | null {
-  if (typeof downloadUrl !== "string" || !downloadUrl.startsWith(LEGACY_DOWNLOAD_PREFIX)) {
-    return null;
-  }
-  const segments = downloadUrl.slice(LEGACY_DOWNLOAD_PREFIX.length).split("/");
-  const safe = segments.every((segment) => {
-    if (!segment || segment === "." || segment === "..") return false;
-    try {
-      const decoded = decodeURIComponent(segment);
-      return decoded !== "." && decoded !== ".." && !/[/\\]/.test(decoded);
-    } catch {
-      return false;
-    }
-  });
-  return safe ? `${DATAPLANE_URL}${downloadUrl}` : null;
-}
 
 /**
  * Export documents as a transfer ZIP archive.
@@ -117,7 +94,7 @@ export async function GET(request: NextRequest) {
         downloadUrl =
           typeof storageKey === "string" && storageKey !== ""
             ? dataplaneFileDownloadUrl(storageKey)
-            : legacyDownloadUrl(status.result_metadata?.download_url);
+            : legacyDataplaneDownloadUrl(status.result_metadata?.download_url);
         break;
       }
       if (status.status === "failed" || status.status === "cancelled") {

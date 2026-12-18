@@ -62,6 +62,29 @@ export function dataplaneFileDownloadUrl(storageKey: string): string | null {
   return `${DATAPLANE_URL}/v1/default/files/download/${segments.map(encodeURIComponent).join("/")}`;
 }
 
+const LEGACY_DOWNLOAD_PREFIX = "/v1/default/files/download/";
+
+/**
+ * Dataplane URL for a legacy `download_url` path (older dataplanes before
+ * `result_metadata.storage_key`, or cached `?path=` links). Accepts only the
+ * file-download endpoint, rejecting empty, `.`/`..` (including percent-encoded
+ * or slash-smuggling) segments; returns null on anything else.
+ */
+export function legacyDataplaneDownloadUrl(path: unknown): string | null {
+  if (typeof path !== "string" || !path.startsWith(LEGACY_DOWNLOAD_PREFIX)) return null;
+  const segments = path.slice(LEGACY_DOWNLOAD_PREFIX.length).split("/");
+  const safe = segments.every((segment) => {
+    if (!segment || segment === "." || segment === "..") return false;
+    try {
+      const decoded = decodeURIComponent(segment);
+      return decoded !== "." && decoded !== ".." && !/[/\\]/.test(decoded);
+    } catch {
+      return false;
+    }
+  });
+  return safe ? `${DATAPLANE_URL}${path}` : null;
+}
+
 /**
  * High-level client with convenience methods, scoped to one caller's token.
  */

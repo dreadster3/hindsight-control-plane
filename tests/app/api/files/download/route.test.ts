@@ -123,10 +123,11 @@ describe("GET /api/files/download", () => {
     expect(disposition).toMatch(/^[\x20-\x7e]+$/);
   });
 
-  it("replaces a raw non-ASCII dataplane disposition with an ASCII-safe one", async () => {
+  it("replaces a Latin-1 dataplane disposition with an ASCII-safe one", async () => {
     const { res } = await download({
       "content-type": "application/zip",
-      "content-disposition": 'attachment; filename="知识库.zip"',
+      // Fetch header values are Latin-1: é is accepted by Response but is not printable ASCII.
+      "content-disposition": 'attachment; filename="\u00e9.zip"',
     });
     const disposition = res.headers.get("content-disposition")!;
     expect(disposition).toBe('attachment; filename="a.zip"');

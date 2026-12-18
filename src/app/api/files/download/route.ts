@@ -2,35 +2,16 @@ import { requireSession } from "@/lib/auth/require-session";
 import { NextRequest, NextResponse } from "next/server";
 import { localizeApiErrorPayload } from "@/lib/i18n/api-errors";
 import {
-  DATAPLANE_URL,
   dataplaneFileDownloadUrl,
   getDataplaneHeaders,
+  legacyDataplaneDownloadUrl,
 } from "@/lib/hindsight-client";
 import { dataplaneToken } from "@/lib/auth/dataplane-token";
 
-const LEGACY_DOWNLOAD_PREFIX = "/v1/default/files/download/";
-
 /**
- * Older dataplanes (before `result_metadata.storage_key`) and cached clients pass
- * a dataplane path. Accept it only on the file-download endpoint, with the same
- * traversal guard as `dataplaneFileDownloadUrl`.
+ * ASCII-safe attachment header (RFC 6266 / RFC 5987): a raw non-ASCII name
+ * cannot be sent as a filename.
  */
-function legacyFileDownloadUrl(path: string | null): string | null {
-  if (!path || !path.startsWith(LEGACY_DOWNLOAD_PREFIX)) return null;
-  const segments = path.slice(LEGACY_DOWNLOAD_PREFIX.length).split("/");
-  const safe = segments.every((segment) => {
-    if (!segment || segment === "." || segment === "..") return false;
-    try {
-      const decoded = decodeURIComponent(segment);
-      return decoded !== "." && decoded !== ".." && !/[/\\]/.test(decoded);
-    } catch {
-      return false;
-    }
-  });
-  return safe ? `${DATAPLANE_URL}${path}` : null;
-}
-
-/** ASCII-safe attachment header (RFC 6266 / RFC 5987): a raw non-ASCII name throws. */
 function attachmentDisposition(name: string): string {
   const ascii = name.replace(/[^A-Za-z0-9._-]/g, "_");
   if (ascii === name) return `attachment; filename="${ascii}"`;
@@ -62,7 +43,7 @@ export async function GET(request: NextRequest) {
     const url =
       key !== null
         ? dataplaneFileDownloadUrl(key)
-        : legacyFileDownloadUrl(searchParams.get("path"));
+        : legacyDataplaneDownloadUrl(searchParams.get("path"));
     if (!url) {
       return NextResponse.json(
         localizeApiErrorPayload(request, {
@@ -86,8 +67,8 @@ export async function GET(request: NextRequest) {
     const upstreamDisposition = response.headers
       .get("content-disposition")
       ?.replace(/^\s*inline\b/i, "attachment");
-    // Keep a usable dataplane header only when it is header-safe ASCII; a raw
-    // non-ASCII name would throw on encode and turn the download into a 500.
+    // Keep a usable dataplane header only when it is printable ASCII;
+    // Latin-1/control bytes fall back to the key-derived name.
     const disposition =
       upstreamDisposition &&
       /^[\x20-\x7e]+$/.test(upstreamDisposition) &&
