@@ -697,7 +697,8 @@
       "exportBank": "Exportar banco",
       "importBank": "Importar banco",
       "cloneBank": "Clonar banco",
-      "knowledgeIngest": "Ingestão de conhecimento"
+      "knowledgeIngest": "Ingestão de conhecimento",
+      "deleteDocuments": "Excluir documentos"
     },
     "table": {
       "id": "ID da operação",
@@ -1451,6 +1452,7 @@
     "actionUpdateMemory": "Atualizar Memória",
     "actionUpdateDocument": "Atualizar Documento",
     "actionDeleteDocument": "Excluir Documento",
+    "actionDeleteDocuments": "Excluir Documentos",
     "actionReprocessDocument": "Reprocessar Documento",
     "actionImportDocuments": "Importar Documentos",
     "actionExportDocuments": "Exportar Documentos",

@@ -11782,6 +11782,34 @@ class MemoryEngine(MemoryEngineInterface):
 
         return result
 
+    async def submit_delete_documents_async(
+        self, bank_id: str, selector: DocumentSelector, *, request_context: "RequestContext"
+    ) -> dict[str, Any]:
+        """Queue a bulk document delete and return its ``operation_id``.
+
+        The selection is resolved when the worker runs it, not here: a document retained in
+        between and matching the filter goes too, and one already gone is simply not found, so
+        re-sending the same request is safe."""
+        await self._authorize_bulk_document_delete(bank_id, request_context)
+        if selector.is_empty():
+            raise ValueError("Select documents by document_ids, id_prefix, tags or metadata")
+        task_payload: dict[str, Any] = {
+            "selector": {
+                "document_ids": selector.document_ids,
+                "id_prefix": selector.id_prefix,
+                "tags": selector.tags,
+                "tags_match": selector.tags_match,
+                "metadata": selector.metadata,
+            }
+        }
+        if request_context.tenant_id:
+            task_payload["_tenant_id"] = request_context.tenant_id
+        if request_context.api_key_id:
+            task_payload["_api_key_id"] = request_context.api_key_id
+        return await self._submit_async_operation(
+            bank_id, operation_type="delete_documents", task_type="delete_documents", task_payload=task_payload
+        )
+
     async def update_document(
         self,
         document_id: str,
