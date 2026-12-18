@@ -251,6 +251,42 @@ describe("ControlPlaneClient.deleteOperation", () => {
   });
 });
 
+describe("ControlPlaneClient.listLLMRequests", () => {
+  let fetchSpy: ReturnType<typeof vi.spyOn>;
+  let client: ControlPlaneClient;
+
+  beforeEach(() => {
+    client = new ControlPlaneClient();
+    fetchSpy = vi.spyOn(globalThis, "fetch");
+    fetchSpy.mockResolvedValue(
+      new Response(JSON.stringify({ items: [], total: 0, limit: 50, offset: 0 }), { status: 200 })
+    );
+  });
+
+  afterEach(() => {
+    fetchSpy.mockRestore();
+  });
+
+  it("passes otel_trace_id through to the llm-requests query", async () => {
+    await client.listLLMRequests("bank-a", {
+      otel_trace_id: "4bf92f3577b34da6a3ce929d0e0e4736",
+      limit: 50,
+    });
+
+    const [url] = fetchSpy.mock.calls[0] as [string];
+    expect(url).toContain(
+      "/api/banks/bank-a/llm-requests?otel_trace_id=4bf92f3577b34da6a3ce929d0e0e4736&limit=50"
+    );
+  });
+
+  it("omits otel_trace_id when not set", async () => {
+    await client.listLLMRequests("bank-a", { limit: 50 });
+
+    const [url] = fetchSpy.mock.calls[0] as [string];
+    expect(url).not.toContain("otel_trace_id");
+  });
+});
+
 describe("ControlPlaneClient direct fetch error formatting", () => {
   let fetchSpy: ReturnType<typeof vi.spyOn>;
   let client: ControlPlaneClient;
