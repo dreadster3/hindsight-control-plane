@@ -70,19 +70,14 @@ import {
   Check,
   RefreshCw,
   MoreVertical,
-  FileText,
-  Settings,
-  Layers,
   ChevronDown,
-  Network,
   Eye,
-  Activity,
   Download,
   Upload,
   Lock,
   RotateCcw,
   Search,
-  History,
+  AlignLeft,
 } from "lucide-react";
 import { TagFilterInput } from "./tag-filter-input";
 import { FacetLegend, MetadataChip, TagChip } from "@/components/ui/facet-chip";
@@ -93,6 +88,7 @@ import { documentHarness, resolveHarnessLogo } from "@/lib/harness-logo";
 import { pendingUploadsFromOperations, type PendingUpload } from "@/lib/pending-uploads";
 import { editedRetainItem } from "@/lib/edited-retain-item";
 import { tagChange } from "@/lib/tag-change";
+import { FEATURE_ICONS } from "@/lib/feature-icons";
 
 const ITEMS_PER_PAGE = 50;
 
@@ -354,7 +350,10 @@ function DocumentRetainTraces({ bankId, documentId }: { bankId: string; document
   if (!loaded || runs.length === 0) return null;
 
   return (
-    <InfoCard title={t("retainTracesTitle")} icon={<Activity className="w-3.5 h-3.5" />}>
+    <InfoCard
+      title={t("retainTracesTitle")}
+      icon={<FEATURE_ICONS.retainTraces className="w-3.5 h-3.5" />}
+    >
       <div className="space-y-1">
         {runs.map((run) => (
           <button
@@ -1916,7 +1915,7 @@ export function DocumentsView() {
       ) : (
         <div className="flex items-center justify-center py-20">
           <div className="text-center">
-            <FileText className="w-10 h-10 mx-auto mb-3 text-muted-foreground/50" />
+            <FEATURE_ICONS.documents className="w-10 h-10 mx-auto mb-3 text-muted-foreground/50" />
             <div className="text-sm text-muted-foreground">
               {hasActiveFilters ? t("noDocumentsMatchSearch") : t("noDocumentsFound")}
             </div>
@@ -1954,11 +1953,11 @@ export function DocumentsView() {
               <div className="flex items-center justify-between gap-2">
                 <TabsList className="grid grid-cols-4 w-full max-w-lg">
                   <TabsTrigger value="general" className="flex items-center gap-1.5">
-                    <Settings className="w-3.5 h-3.5" />
+                    <FEATURE_ICONS.general className="w-3.5 h-3.5" />
                     General
                   </TabsTrigger>
                   <TabsTrigger value="memories" className="flex items-center gap-1.5">
-                    <Network className="w-3.5 h-3.5" />
+                    <FEATURE_ICONS.memories className="w-3.5 h-3.5" />
                     Memories
                   </TabsTrigger>
                   <TabsTrigger
@@ -1970,11 +1969,11 @@ export function DocumentsView() {
                       }
                     }}
                   >
-                    <Layers className="w-3.5 h-3.5" />
+                    <FEATURE_ICONS.chunks className="w-3.5 h-3.5" />
                     Chunks{chunksLoaded ? ` (${chunksTotal})` : ""}
                   </TabsTrigger>
                   <TabsTrigger value="history" className="flex items-center gap-1.5">
-                    <History className="w-3.5 h-3.5" />
+                    <FEATURE_ICONS.history className="w-3.5 h-3.5" />
                     {t("historyTab")}
                   </TabsTrigger>
                 </TabsList>
@@ -2065,7 +2064,10 @@ export function DocumentsView() {
                   <div className="space-y-4">
                     {/* Info cards */}
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <InfoCard title="Document" icon={<FileText className="w-3.5 h-3.5" />}>
+                      <InfoCard
+                        title="Document"
+                        icon={<FEATURE_ICONS.documents className="w-3.5 h-3.5" />}
+                      >
                         {selectedDocument.created_at && (
                           <MetadataRow
                             label={t("labelCreated")}
@@ -2197,7 +2199,7 @@ export function DocumentsView() {
 
                       <InfoCard
                         title={t("memoryCompositionTitle")}
-                        icon={<Network className="w-3.5 h-3.5" />}
+                        icon={<FEATURE_ICONS.memoryComposition className="w-3.5 h-3.5" />}
                       >
                         <MemoryComposition nodesByFactType={selectedDocument.nodes_by_fact_type} />
                       </InfoCard>
@@ -2271,7 +2273,7 @@ export function DocumentsView() {
                         <div className="rounded-lg border border-border bg-muted/30 overflow-hidden">
                           <div className="flex items-center justify-between gap-2 px-4 py-2 border-b border-border bg-muted/50 text-xs text-muted-foreground">
                             <div className="flex items-center gap-1.5">
-                              <FileText className="w-3.5 h-3.5" />
+                              <AlignLeft className="w-3.5 h-3.5" />
                               <span className="font-semibold uppercase tracking-wide">Content</span>
                               <span className="text-muted-foreground/70">
                                 &middot;{" "}
@@ -2351,7 +2353,7 @@ export function DocumentsView() {
                   ) : chunksLoaded ? (
                     <div className="flex items-center justify-center py-20">
                       <div className="text-center">
-                        <FileText className="w-10 h-10 mx-auto mb-3 text-muted-foreground/50" />
+                        <FEATURE_ICONS.chunks className="w-10 h-10 mx-auto mb-3 text-muted-foreground/50" />
                         <div className="text-sm text-muted-foreground">{t("noChunksFound")}</div>
                       </div>
                     </div>
