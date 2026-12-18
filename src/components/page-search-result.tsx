@@ -3,12 +3,15 @@
 import { useTranslations } from "next-intl";
 import { FileText } from "lucide-react";
 import { formatAbsoluteDateTime } from "@/lib/relative-time";
+import type { PageSearchScores } from "@/lib/api";
 
 export interface PageSearchHit {
   id: string;
   name: string;
   snippet: string;
-  score: number;
+  scores?: PageSearchScores;
+  /** Older dataplanes return `score` instead of `scores`. */
+  score?: number;
   updated_at?: string | null;
 }
 
@@ -29,6 +32,8 @@ interface Props {
  */
 export function PageSearchResult({ hit, rank, path, selected, onClick }: Props) {
   const t = useTranslations("pages");
+  const rawScore = hit.scores?.final ?? hit.score;
+  const score = typeof rawScore === "number" && Number.isFinite(rawScore) ? rawScore : null;
   return (
     <button
       onClick={onClick}
@@ -43,9 +48,9 @@ export function PageSearchResult({ hit, rank, path, selected, onClick }: Props) 
         <span className="text-sm truncate">{hit.name}</span>
         <span
           className="ml-auto pl-2 text-xs tabular-nums text-muted-foreground"
-          title={String(hit.score)}
+          title={score === null ? undefined : String(score)}
         >
-          {Number(hit.score.toPrecision(4))}
+          {score === null ? "—" : Number(score.toPrecision(4))}
         </span>
       </span>
       {hit.snippet && (
