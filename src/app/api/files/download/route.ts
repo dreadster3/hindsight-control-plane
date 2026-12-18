@@ -1,14 +1,35 @@
 import { requireSession } from "@/lib/auth/require-session";
 import { NextRequest, NextResponse } from "next/server";
 import { localizeApiErrorPayload } from "@/lib/i18n/api-errors";
-import { DATAPLANE_URL, getDataplaneHeaders } from "@/lib/hindsight-client";
+import {
+  dataplaneFileDownloadUrl,
+  getDataplaneHeaders,
+  legacyDataplaneDownloadUrl,
+} from "@/lib/hindsight-client";
 import { dataplaneToken } from "@/lib/auth/dataplane-token";
 
 /**
- * Download a stored file (e.g. an async document-export archive) by its dataplane
- * path. The path comes from an operation's result_metadata.download_url; we proxy
- * it to the dataplane with server-side auth and stream the bytes back so the
- * browser downloads it directly.
+ * ASCII-safe attachment header (RFC 6266 / RFC 5987): a raw non-ASCII name
+ * cannot be sent as a filename.
+ */
+function attachmentDisposition(name: string): string {
+  const ascii = name.replace(/[^A-Za-z0-9._-]/g, "_");
+  if (ascii === name) return `attachment; filename="${ascii}"`;
+  // encodeURIComponent leaves ' ( ) * raw, and those are not RFC 5987 attr-chars.
+  const encoded = encodeURIComponent(name).replace(
+    /['()*]/g,
+    (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`
+  );
+  return `attachment; filename="${ascii}"; filename*=UTF-8''${encoded}`;
+}
+
+/**
+ * Download a stored file (e.g. an async document-export archive) by its storage
+ * key, from an operation's result_metadata.storage_key. We proxy it through the
+ * dataplane with server-side auth and stream the bytes back so the browser
+ * downloads it directly, whatever file storage backend the dataplane uses.
+ * Legacy `?path=` links from older dataplanes still work, guarded to the same
+ * file-download endpoint.
  */
 export async function GET(request: NextRequest) {
   const denied = await requireSession(request);
@@ -16,34 +37,51 @@ export async function GET(request: NextRequest) {
 
   const token = await dataplaneToken(request);
   try {
-    const path = request.nextUrl.searchParams.get("path");
-    // Only proxy the file-download endpoint — never an arbitrary dataplane path (SSRF guard).
-    if (!path || !path.startsWith("/v1/default/files/download/")) {
+    const searchParams = request.nextUrl.searchParams;
+    const key = searchParams.get("key");
+    // Only ever the file-download endpoint — never an arbitrary dataplane path (SSRF guard).
+    const url =
+      key !== null
+        ? dataplaneFileDownloadUrl(key)
+        : legacyDataplaneDownloadUrl(searchParams.get("path"));
+    if (!url) {
       return NextResponse.json(
         localizeApiErrorPayload(request, {
-          error: "A valid file download path is required",
-          errorKey: "api.errors.validation.bankIdRequired",
+          error: "A valid file storage key is required",
+          errorKey: "api.errors.validation.missingRequestData",
         }),
         { status: 400 }
       );
     }
 
-    const response = await fetch(`${DATAPLANE_URL}${path}`, {
-      headers: getDataplaneHeaders(token),
-    });
+    const response = await fetch(url, { headers: getDataplaneHeaders(token) });
     if (!response.ok) {
       const error = await response.json().catch(() => ({ detail: response.statusText }));
       return NextResponse.json(error, { status: response.status });
     }
 
-    const body = await response.arrayBuffer();
-    const fallbackName = path.split("/").pop() || "download.zip";
-    return new NextResponse(body, {
+    const name = (key ?? searchParams.get("path") ?? "").split("/").pop() || "download.zip";
+    // Always a download, never rendered: this route answers from the UI's own
+    // origin, and a stored file's type is whatever it was stored with. The
+    // dataplane's filename is kept; an "inline" disposition from it is not.
+    const upstreamDisposition = response.headers
+      .get("content-disposition")
+      ?.replace(/^\s*inline\b/i, "attachment");
+    // Keep a usable dataplane header only when it is printable ASCII;
+    // Latin-1/control bytes fall back to the key-derived name.
+    const disposition =
+      upstreamDisposition &&
+      /^[\x20-\x7e]+$/.test(upstreamDisposition) &&
+      upstreamDisposition.startsWith("attachment")
+        ? upstreamDisposition
+        : attachmentDisposition(name);
+    return new NextResponse(response.body, {
       status: 200,
       headers: {
         "Content-Type": response.headers.get("content-type") || "application/zip",
-        "Content-Disposition":
-          response.headers.get("content-disposition") || `attachment; filename="${fallbackName}"`,
+        "Content-Disposition": disposition,
+        "Content-Security-Policy": "sandbox; default-src 'none'",
+        "X-Content-Type-Options": "nosniff",
       },
     });
   } catch (error) {

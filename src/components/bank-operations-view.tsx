@@ -1062,17 +1062,24 @@ export function BankOperationsView({
                       )}
                       {/* Export archives are downloadable straight from the completed
                           operation — the stored file is proxied through the CP so the
-                          browser gets an attachment. */}
-                      {selectedOperation.result_metadata?.download_url && (
+                          browser gets an attachment. Older dataplanes have no
+                          storage_key and only report the legacy download_url path. */}
+                      {(selectedOperation.result_metadata?.storage_key ||
+                        selectedOperation.result_metadata?.download_url) && (
                         <Button
                           variant="outline"
                           size="sm"
                           className="text-xs"
                           onClick={() => {
+                            const metadata = selectedOperation.result_metadata;
                             const url = withBasePath(
-                              `/api/files/download?path=${encodeURIComponent(
-                                String(selectedOperation.result_metadata?.download_url)
-                              )}`
+                              metadata?.storage_key
+                                ? `/api/files/download?key=${encodeURIComponent(
+                                    String(metadata.storage_key)
+                                  )}`
+                                : `/api/files/download?path=${encodeURIComponent(
+                                    String(metadata?.download_url)
+                                  )}`
                             );
                             const a = document.createElement("a");
                             a.href = url;

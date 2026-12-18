@@ -1,32 +1,39 @@
-import { NextRequest } from "next/server";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { NextRequest, NextResponse } from "next/server";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/lib/hindsight-client", () => ({
-  DATAPLANE_URL: "http://dataplane",
-  dataplaneBankUrl: (bankId: string, suffix: string) => `http://dataplane/banks/${bankId}${suffix}`,
-  getDataplaneHeaders: () => ({}),
-}));
+const { requireSession } = vi.hoisted(() => ({ requireSession: vi.fn() }));
+
+vi.mock("@/lib/auth/require-session", () => ({ requireSession }));
 vi.mock("@/lib/auth/dataplane-token", () => ({
-  dataplaneToken: vi.fn(async () => "test-token"),
+  dataplaneToken: vi.fn(async () => "user-token"),
 }));
 
+import { DATAPLANE_URL } from "@/lib/hindsight-client";
 import { GET } from "@/app/api/documents/transfer/route";
 
-const ZIP = new Uint8Array([0x50, 0x4b, 0x03, 0x04]);
+const KEY = "tenants/public/banks/b/exports/x/transfer.zip";
+const PRESIGNED_URL = `https://bucket.s3.amazonaws.com/${KEY}?X-Amz-Signature=abc`;
+const ARCHIVE = "zip-bytes";
 
 /** The dataplane's three answers: submit the export, report it done, serve the archive. */
-function stubDataplane(disposition?: string) {
-  const fetchMock = vi.fn(async (url: string) => {
+function stubDataplane(
+  options: { disposition?: string; resultMetadata?: Record<string, unknown> } = {}
+) {
+  const {
+    disposition,
+    resultMetadata = { storage_key: KEY, download_url: PRESIGNED_URL },
+  } = options;
+  const fetchMock = vi.fn(async (url: string, _init?: RequestInit) => {
     if (url.endsWith("/transfer/export")) {
       return Response.json({ operation_id: "op-1" });
     }
     if (url.endsWith("/operations/op-1")) {
       return Response.json({
         status: "completed",
-        result_metadata: { download_url: "/v1/default/files/download/export.zip" },
+        result_metadata: resultMetadata,
       });
     }
-    return new Response(ZIP, {
+    return new Response(ARCHIVE, {
       headers: disposition ? { "content-disposition": disposition } : {},
     });
   });
@@ -41,8 +48,69 @@ function exportRequest(bankId: string): NextRequest {
 }
 
 describe("GET /api/documents/transfer", () => {
+  beforeEach(() => {
+    requireSession.mockReset();
+    requireSession.mockResolvedValue(null);
+  });
+
   afterEach(() => {
     vi.unstubAllGlobals();
+  });
+
+  it("refuses a caller with no session before touching the dataplane", async () => {
+    requireSession.mockResolvedValueOnce(
+      NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+    );
+    const fetchMock = stubDataplane();
+
+    const response = await GET(exportRequest("bank-a"));
+
+    expect(response.status).toBe(401);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  // With S3/GCS/Azure file storage the operation's download_url is a presigned
+  // object-store URL, not a dataplane path (#7400).
+  it("downloads through the dataplane by storage key on object storage", async () => {
+    const fetchMock = stubDataplane();
+
+    const response = await GET(exportRequest("b"));
+
+    expect(response.status).toBe(200);
+    expect(await response.text()).toBe(ARCHIVE);
+    expect(fetchMock.mock.calls.at(-1)?.[0]).toBe(
+      `${DATAPLANE_URL}/v1/default/files/download/${KEY}`
+    );
+    for (const [, init] of fetchMock.mock.calls) {
+      expect(init?.headers).toMatchObject({
+        Authorization: "Bearer user-token",
+      });
+    }
+  });
+
+  // Older dataplanes only report a dataplane path in download_url.
+  it("falls back to the legacy download_url path when storage_key is absent", async () => {
+    const legacyPath = "/v1/default/files/download/banks/b/exports/x/transfer.zip";
+    const fetchMock = stubDataplane({ resultMetadata: { download_url: legacyPath } });
+
+    const response = await GET(exportRequest("b"));
+
+    expect(response.status).toBe(200);
+    expect(await response.text()).toBe(ARCHIVE);
+    expect(fetchMock.mock.calls.at(-1)?.[0]).toBe(`${DATAPLANE_URL}${legacyPath}`);
+  });
+
+  it.each([
+    "/v1/default/banks/b",
+    "/v1/default/files/download/../banks/b",
+    "https://evil.example/v1/default/files/download/x.zip",
+  ])("refuses a legacy download_url outside the download endpoint: %s", async (downloadUrl) => {
+    const fetchMock = stubDataplane({ resultMetadata: { download_url: downloadUrl } });
+
+    const response = await GET(exportRequest("b"));
+
+    expect(response.status).toBe(500);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
   // A bank id outside Latin-1 cannot go in a header as-is: the header throws on encode
@@ -75,7 +143,7 @@ describe("GET /api/documents/transfer", () => {
   });
 
   it("keeps the dataplane's own content-disposition when it sends one", async () => {
-    stubDataplane("attachment; filename=\"export.zip\"");
+    stubDataplane({ disposition: 'attachment; filename="export.zip"' });
 
     const response = await GET(exportRequest("bank-a"));
 

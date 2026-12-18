@@ -2,7 +2,12 @@ import { readFormDataLimited } from "@/lib/body-limit";
 import { requireSession } from "@/lib/auth/require-session";
 import { NextRequest, NextResponse } from "next/server";
 import { localizeApiErrorPayload } from "@/lib/i18n/api-errors";
-import { DATAPLANE_URL, dataplaneBankUrl, getDataplaneHeaders } from "@/lib/hindsight-client";
+import {
+  dataplaneBankUrl,
+  dataplaneFileDownloadUrl,
+  getDataplaneHeaders,
+  legacyDataplaneDownloadUrl,
+} from "@/lib/hindsight-client";
 import { dataplaneToken } from "@/lib/auth/dataplane-token";
 
 // The dataplane export is asynchronous (a large whole-bank export can pin the API,
@@ -69,7 +74,7 @@ export async function GET(request: NextRequest) {
 
     // 2. Poll the operation until it completes.
     const deadline = Date.now() + EXPORT_TIMEOUT_MS;
-    let downloadUrl: string | undefined;
+    let downloadUrl: string | null = null;
     for (;;) {
       const statusResponse = await fetch(dataplaneBankUrl(bankId, `/operations/${operationId}`), {
         headers: getDataplaneHeaders(token),
@@ -82,7 +87,14 @@ export async function GET(request: NextRequest) {
       }
       const status = await statusResponse.json();
       if (status.status === "completed") {
-        downloadUrl = status.result_metadata?.download_url;
+        const storageKey = status.result_metadata?.storage_key;
+        // On S3/GCS/Azure, download_url is a presigned bucket link, not a
+        // dataplane path, so prefer storage_key; older dataplanes only have
+        // the legacy download_url path.
+        downloadUrl =
+          typeof storageKey === "string" && storageKey !== ""
+            ? dataplaneFileDownloadUrl(storageKey)
+            : legacyDataplaneDownloadUrl(status.result_metadata?.download_url);
         break;
       }
       if (status.status === "failed" || status.status === "cancelled") {
@@ -117,7 +129,7 @@ export async function GET(request: NextRequest) {
     }
 
     // 3. Download the finished archive and stream it back to the browser.
-    const response = await fetch(`${DATAPLANE_URL}${downloadUrl}`, {
+    const response = await fetch(downloadUrl, {
       headers: getDataplaneHeaders(token),
     });
     if (!response.ok) {
@@ -125,7 +137,6 @@ export async function GET(request: NextRequest) {
       return NextResponse.json(error, { status: response.status });
     }
 
-    const body = await response.arrayBuffer();
     // Same shape as the dataplane's header: an ASCII stand-in in `filename` plus
     // the exact name in `filename*` (RFC 6266 / RFC 5987). A raw non-ASCII bank id
     // in the header threw on the Latin-1 encoding and turned the download into a 500.
@@ -135,7 +146,7 @@ export async function GET(request: NextRequest) {
       /['()*]/g,
       (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`
     );
-    return new NextResponse(body, {
+    return new NextResponse(response.body, {
       status: 200,
       headers: {
         "Content-Type": "application/zip",

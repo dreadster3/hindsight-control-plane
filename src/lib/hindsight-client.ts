@@ -48,6 +48,44 @@ export function dataplaneBankUrl(bankId: string, suffix = ""): string {
 }
 
 /**
+ * Dataplane URL that streams a stored file (an export archive) by its storage key.
+ *
+ * Built from the operation's `result_metadata.storage_key`, never its `download_url`:
+ * that one is a dataplane path only on native storage, and a presigned object-store
+ * URL on S3/GCS/Azure. Each segment is encoded so the key's own `%` escapes survive
+ * the dataplane decoding the path once. Returns null for a key with `.`/`..` segments,
+ * which URL parsing would resolve out of the download endpoint.
+ */
+export function dataplaneFileDownloadUrl(storageKey: string): string | null {
+  const segments = storageKey.split("/");
+  if (!storageKey || segments.some((s) => s === "" || s === "." || s === "..")) return null;
+  return `${DATAPLANE_URL}/v1/default/files/download/${segments.map(encodeURIComponent).join("/")}`;
+}
+
+const LEGACY_DOWNLOAD_PREFIX = "/v1/default/files/download/";
+
+/**
+ * Dataplane URL for a legacy `download_url` path (older dataplanes before
+ * `result_metadata.storage_key`, or cached `?path=` links). Accepts only the
+ * file-download endpoint, rejecting empty, `.`/`..` (including percent-encoded
+ * or slash-smuggling) segments; returns null on anything else.
+ */
+export function legacyDataplaneDownloadUrl(path: unknown): string | null {
+  if (typeof path !== "string" || !path.startsWith(LEGACY_DOWNLOAD_PREFIX)) return null;
+  const segments = path.slice(LEGACY_DOWNLOAD_PREFIX.length).split("/");
+  const safe = segments.every((segment) => {
+    if (!segment || segment === "." || segment === "..") return false;
+    try {
+      const decoded = decodeURIComponent(segment);
+      return decoded !== "." && decoded !== ".." && !/[/\\]/.test(decoded);
+    } catch {
+      return false;
+    }
+  });
+  return safe ? `${DATAPLANE_URL}${path}` : null;
+}
+
+/**
  * High-level client with convenience methods, scoped to one caller's token.
  */
 export function hindsightClientFor(token?: string | null): HindsightClient {
