@@ -2570,7 +2570,7 @@
       "empty": "ナレッジバンクはまだありません。",
       "noSearchResults": "検索に一致するナレッジバンクはありません。",
       "create": "新しいナレッジバンク",
-      "countsLegend": "ドキュメント · パッセージ"
+      "emptyBank": "空"
     },
     "home": {
       "documents": "ドキュメント",

@@ -2570,7 +2570,7 @@
       "empty": "Aucune banque de connaissances pour l’instant.",
       "noSearchResults": "Aucune banque de connaissances ne correspond à votre recherche.",
       "create": "Nouvelle banque de connaissances",
-      "countsLegend": "docs · passages"
+      "emptyBank": "vide"
     },
     "home": {
       "documents": "Documents",
