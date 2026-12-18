@@ -13,9 +13,9 @@ vi.mock("next/navigation", () => ({
 }));
 
 vi.mock("next-intl", () => ({
-  useTranslations: () => {
-    const t = (key: string) => key;
-    t.rich = (key: string) => key;
+  useTranslations: (ns?: string) => {
+    const t = (key: string) => (ns ? `${ns}.${key}` : key);
+    t.rich = (key: string) => (ns ? `${ns}.${key}` : key);
     return t;
   },
 }));
@@ -91,28 +91,38 @@ describe("header logout button", () => {
   it("shows for OIDC sessions (access_key_auth off)", () => {
     features = { oidc_auth: true, access_key_auth: false };
     render(<BankSelector />);
-    expect(screen.getByTitle("logout")).toBeTruthy();
+    expect(screen.getByTitle("nav.logout")).toBeTruthy();
   });
 
   it("still shows for legacy access-key deployments", () => {
     features = { oidc_auth: false, access_key_auth: true };
     render(<BankSelector />);
-    expect(screen.getByTitle("logout")).toBeTruthy();
+    expect(screen.getByTitle("nav.logout")).toBeTruthy();
   });
 
   it("is hidden when no auth mode is enabled", () => {
     features = { oidc_auth: false, access_key_auth: false };
     render(<BankSelector />);
-    expect(screen.queryByTitle("logout")).toBeNull();
+    expect(screen.queryByTitle("nav.logout")).toBeNull();
   });
 
   it("posts to the logout route and returns to the login page", async () => {
     features = { oidc_auth: true, access_key_auth: false };
     render(<BankSelector />);
-    fireEvent.click(screen.getByTitle("logout"));
+    fireEvent.click(screen.getByTitle("nav.logout"));
     await waitFor(() =>
       expect(fetchMock).toHaveBeenCalledWith("/api/auth/logout", { method: "POST" })
     );
     expect(window.location.href).toBe("/login");
+  });
+});
+
+describe("kind-neutral placeholder", () => {
+  it("uses the same placeholder on memory and knowledge pages", () => {
+    features = { oidc_auth: false, access_key_auth: false };
+    const { rerender } = render(<BankSelector />);
+    expect(screen.getByRole("combobox").textContent).toBe("nav.bank.select");
+    rerender(<BankSelector kind="knowledge" />);
+    expect(screen.getByRole("combobox").textContent).toBe("nav.bank.select");
   });
 });
