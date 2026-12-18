@@ -2764,6 +2764,7 @@
     "observations": "관찰",
     "filesMode": "파일",
     "constellationMode": "별자리",
-    "sourcesLegend": "출처"
+    "sourcesLegend": "출처",
+    "refresh": "새로고침"
   }
 }
