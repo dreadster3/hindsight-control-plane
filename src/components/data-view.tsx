@@ -524,7 +524,7 @@ export function DataView({
       skipScopeResetReload.current = false;
       return;
     }
-    const contextKey = `${factType} ${currentBank} ${documentId ?? ""} ${chunkId ?? ""}`;
+    const contextKey = `${factType}\x00${currentBank}\x00${documentId ?? ""}\x00${chunkId ?? ""}`;
     const contextChanged = contextKeyRef.current !== contextKey;
     contextKeyRef.current = contextKey;
 
