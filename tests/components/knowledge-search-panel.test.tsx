@@ -35,7 +35,11 @@ describe("KnowledgeSearchPanel", () => {
     fireEvent.change(screen.getByLabelText("placeholder"), { target: { value: " key rotation " } });
     fireEvent.click(screen.getByText("submit"));
     await waitFor(() => expect(searchKnowledgeBank).toHaveBeenCalledTimes(1));
-    expect(searchKnowledgeBank.mock.calls[0][1]).toEqual({ query: "key rotation", max_tokens: 4096 });
+    expect(searchKnowledgeBank.mock.calls[0][1]).toEqual({
+      query: "key rotation",
+      max_tokens: 4096,
+      trace: true,
+    });
 
     const clip = new File([new Uint8Array([0, 0, 0, 24])], "clip.mp4", { type: "video/mp4" });
     fireEvent.change(screen.getByTestId("kb-search-media-input"), { target: { files: [clip] } });
@@ -67,5 +71,21 @@ describe("KnowledgeSearchPanel", () => {
     await waitFor(() => expect(searchKnowledgeBank).toHaveBeenCalledTimes(1));
     const ranks = (await screen.findAllByText(/^#\d$/)).map((el) => el.textContent);
     expect(ranks).toEqual(["#1", "#2", "#3"]);
+  });
+
+  it("shows the trace tab only when the response carries a trace", async () => {
+    searchKnowledgeBank.mockResolvedValue({ results: [] });
+    render(<KnowledgeSearchPanel bankId="docs" />);
+
+    fireEvent.change(screen.getByLabelText("placeholder"), { target: { value: "key rotation" } });
+    fireEvent.click(screen.getByText("submit"));
+    await waitFor(() => expect(searchKnowledgeBank).toHaveBeenCalledTimes(1));
+    await screen.findByText("viewResults");
+    expect(screen.queryByText("viewTrace")).toBeNull();
+
+    searchKnowledgeBank.mockResolvedValue({ results: [], trace: {} });
+    fireEvent.click(screen.getByText("submit"));
+    await waitFor(() => expect(searchKnowledgeBank).toHaveBeenCalledTimes(2));
+    expect(await screen.findByText("viewTrace")).toBeTruthy();
   });
 });
