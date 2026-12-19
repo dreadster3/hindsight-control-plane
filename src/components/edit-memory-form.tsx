@@ -7,15 +7,17 @@ import { Input } from "@/components/ui/input";
 import { Check } from "lucide-react";
 import { EntityChip } from "@/components/ui/facet-chip";
 import { Spinner } from "@/components/ui/spinner";
+import { formatLocalDate } from "@/lib/relative-time";
 
 export interface EditMemoryFields {
   text: string;
   context: string;
   factType: "world" | "experience";
-  occurredStart: string; // YYYY-MM-DD or "" to clear
-  occurredEnd: string;
-  // Only set when the user changed it: the date input drops the time of day, so
-  // re-sending an untouched value would move every mention to midnight.
+  // Dates are only set when the user changed them: the date input drops the
+  // time of day, so re-sending an untouched value would snap it to midnight
+  // (and, anchored as a date-only UTC value, drift the day west of UTC).
+  occurredStart?: string; // YYYY-MM-DD or "" to clear
+  occurredEnd?: string;
   mentionedAt?: string;
   entities: string[];
 }
@@ -39,10 +41,10 @@ interface EditMemoryFormProps {
 }
 
 // ISO timestamp -> YYYY-MM-DD for <input type="date">; "" when absent.
-function toDateInput(iso: string | null | undefined): string {
+export function toDateInput(iso: string | null | undefined): string {
   if (!iso) return "";
   const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? "" : d.toISOString().slice(0, 10);
+  return Number.isNaN(d.getTime()) ? "" : formatLocalDate(d);
 }
 
 // Form to correct what the LLM extracted: text, type, occurred dates, context,
@@ -210,8 +212,10 @@ export function EditMemoryForm({ memory, busy, onCancel, onSave }: EditMemoryFor
               text: text.trim(),
               context,
               factType,
-              occurredStart,
-              occurredEnd,
+              occurredStart:
+                occurredStart !== toDateInput(memory.occurred_start) ? occurredStart : undefined,
+              occurredEnd:
+                occurredEnd !== toDateInput(memory.occurred_end) ? occurredEnd : undefined,
               mentionedAt:
                 mentionedAt !== toDateInput(memory.mentioned_at) ? mentionedAt : undefined,
               entities: finalEntities,
