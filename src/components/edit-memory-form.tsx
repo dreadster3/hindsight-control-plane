@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Check } from "lucide-react";
 import { EntityChip } from "@/components/ui/facet-chip";
 import { Spinner } from "@/components/ui/spinner";
+import { formatLocalDate } from "@/lib/relative-time";
 
 export interface EditMemoryFields {
   text: string;
@@ -39,10 +40,10 @@ interface EditMemoryFormProps {
 }
 
 // ISO timestamp -> YYYY-MM-DD for <input type="date">; "" when absent.
-function toDateInput(iso: string | null | undefined): string {
+export function toDateInput(iso: string | null | undefined): string {
   if (!iso) return "";
   const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? "" : d.toISOString().slice(0, 10);
+  return Number.isNaN(d.getTime()) ? "" : formatLocalDate(d);
 }
 
 // Form to correct what the LLM extracted: text, type, occurred dates, context,
