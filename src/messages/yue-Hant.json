@@ -678,6 +678,8 @@
     "sessionDropSavedTurnsLabel": "儲存咗就刪除輪次",
     "sessionIndexToolOutputDescription": "會話搜尋搵得到工具輸出。關閉：照樣保存，不過搜尋會略過佢哋。",
     "sessionIndexToolOutputLabel": "搜尋工具輸出",
+    "sessionRetentionDaysDescription": "會話輪次、檢查同想法保留幾耐。0 即係永久保留。未儲存到記憶嘅輪次唔會被刪除。留空就用伺服器預設值。",
+    "sessionRetentionDaysLabel": "輪次保留日數",
     "sessionThoughtsDescription": "Hindsight 會跟住個會話，喺啱嘅時候話俾代理知記憶入面有啲咩。",
     "sessionThoughtsLabel": "諗法",
     "sessionsDescription": "用戶端寫入呢個記憶庫嘅新會話嘅預設值。用戶端開始會話時可以自己設定，之後喺每個會話嘅頁面都可以改。",

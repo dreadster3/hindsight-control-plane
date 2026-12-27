@@ -678,6 +678,8 @@
     "sessionDropSavedTurnsLabel": "Runden nach dem Speichern löschen",
     "sessionIndexToolOutputDescription": "Tool-Ausgaben sind über die Sitzungssuche auffindbar. Aus: Sie bleiben gespeichert, aber die Suche überspringt sie.",
     "sessionIndexToolOutputLabel": "Tool-Ausgaben durchsuchen",
+    "sessionRetentionDaysDescription": "Wie lange Sitzungsrunden, Prüfungen und Gedanken aufbewahrt werden. 0 bewahrt sie für immer auf. Eine noch nicht im Gedächtnis gespeicherte Runde wird nie entfernt. Leer: der Server-Standard.",
+    "sessionRetentionDaysLabel": "Runden aufbewahren (Tage)",
     "sessionThoughtsDescription": "Hindsight verfolgt die Sitzung und sagt dem Agenten im richtigen Moment, was das Gedächtnis weiß.",
     "sessionThoughtsLabel": "Gedanken",
     "sessionsDescription": "Standardwerte für neue Sitzungen, die Clients in diese Bank streamen. Ein Client kann beim Start eigene setzen, und die Seite jeder Sitzung kann sie später ändern.",

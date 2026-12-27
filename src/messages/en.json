@@ -678,6 +678,8 @@
     "sessionDropSavedTurnsLabel": "Drop turns once saved",
     "sessionIndexToolOutputDescription": "Tool outputs can be found by session search. Off: they are kept, but search skips them.",
     "sessionIndexToolOutputLabel": "Search tool output",
+    "sessionRetentionDaysDescription": "How long the session turns, checks and thoughts are kept. 0 keeps them forever. A turn not saved into memory yet is never removed. Empty uses the server default.",
+    "sessionRetentionDaysLabel": "Keep turns for (days)",
     "sessionThoughtsDescription": "Hindsight follows the session and tells the agent what memory knows at the right moment.",
     "sessionThoughtsLabel": "Thoughts",
     "sessionsDescription": "Defaults for new sessions that clients stream into this bank. A client can set its own when it starts a session, and each session's page can change them later.",

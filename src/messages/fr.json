@@ -678,6 +678,8 @@
     "sessionDropSavedTurnsLabel": "Supprimer les tours une fois enregistrés",
     "sessionIndexToolOutputDescription": "Les sorties d'outils sont trouvables par la recherche de sessions. Désactivé : elles sont conservées, mais la recherche les ignore.",
     "sessionIndexToolOutputLabel": "Rechercher dans les sorties d'outils",
+    "sessionRetentionDaysDescription": "Durée de conservation des tours, vérifications et pensées des sessions. 0 les conserve indéfiniment. Un tour pas encore enregistré en mémoire n'est jamais supprimé. Vide : la valeur par défaut du serveur.",
+    "sessionRetentionDaysLabel": "Conserver les tours (jours)",
     "sessionThoughtsDescription": "Hindsight suit la session et signale à l'agent, au bon moment, ce que la mémoire sait.",
     "sessionThoughtsLabel": "Pensées",
     "sessionsDescription": "Valeurs par défaut des nouvelles sessions que les clients envoient dans cette banque. Un client peut fixer les siennes au début d'une session, et la page de chaque session peut les changer ensuite.",

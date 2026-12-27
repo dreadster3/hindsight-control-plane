@@ -678,6 +678,8 @@
     "sessionDropSavedTurnsLabel": "保存后删除轮次",
     "sessionIndexToolOutputDescription": "工具输出可以通过会话搜索找到。关闭时：仍会保存，但搜索会跳过。",
     "sessionIndexToolOutputLabel": "搜索工具输出",
+    "sessionRetentionDaysDescription": "会话轮次、检查和想法的保留时长。0 表示永久保留。尚未保存到记忆中的轮次不会被删除。留空则使用服务器默认值。",
+    "sessionRetentionDaysLabel": "轮次保留天数",
     "sessionThoughtsDescription": "Hindsight 跟随会话，在合适的时机把记忆里的相关内容告诉代理。",
     "sessionThoughtsLabel": "想法",
     "sessionsDescription": "客户端发送到此记忆库的新会话的默认值。客户端可在开始会话时自行设置，每个会话的页面之后也可以更改。",

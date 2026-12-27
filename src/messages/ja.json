@@ -678,6 +678,8 @@
     "sessionDropSavedTurnsLabel": "保存済みのターンを削除",
     "sessionIndexToolOutputDescription": "ツールの出力をセッション検索で見つけられます。オフ：保存はされますが、検索の対象外になります。",
     "sessionIndexToolOutputLabel": "ツール出力を検索",
+    "sessionRetentionDaysDescription": "セッションのターン、チェック、ソートを保持する期間です。0 にすると無期限に保持します。まだメモリに保存されていないターンは削除されません。空欄ならサーバーの既定値を使います。",
+    "sessionRetentionDaysLabel": "ターンの保持期間（日）",
     "sessionThoughtsDescription": "Hindsight がセッションを追い、適切なタイミングで記憶にあることをエージェントに伝えます。",
     "sessionThoughtsLabel": "考え",
     "sessionsDescription": "クライアントがこのバンクに送る新しいセッションの既定値。クライアントは開始時に独自の値を設定でき、各セッションのページで後から変更できます。",
