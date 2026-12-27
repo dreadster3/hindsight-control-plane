@@ -16,6 +16,7 @@ import {
   parseRetentionDays,
   relativeTime,
   sessionConfigSlice,
+  sessionSavePayload,
   sessionFlow,
   thoughtSummary,
   toolChip,
@@ -275,10 +276,29 @@ describe("bank session defaults", () => {
     }
   });
 
-  it("reads the retention input as whole days, anything else as inherit", () => {
+  it("reads the retention input as whole days, blank as inherit, malformed as invalid", () => {
     expect(parseRetentionDays("30")).toBe(30);
     expect(parseRetentionDays(" 0 ")).toBe(0);
-    for (const bad of ["", "-1", "2.5", "abc", "1e3"]) expect(parseRetentionDays(bad)).toBeNull();
+    expect(parseRetentionDays("")).toBeNull();
+    expect(parseRetentionDays("   ")).toBeNull();
+    for (const bad of ["-1", "2.5", "abc", "NaN", "1e3"]) {
+      expect(parseRetentionDays(bad)).toBeUndefined();
+    }
+  });
+
+  it("sends retention only when it changed from the loaded override", () => {
+    const loaded = sessionConfigSlice({ session_retention_days: 0 });
+    const toggled = { ...loaded, session_thoughts: true };
+    expect(sessionSavePayload(toggled, loaded)).not.toHaveProperty("session_retention_days");
+    expect(sessionSavePayload(sessionConfigSlice({}), sessionConfigSlice({}))).not.toHaveProperty(
+      "session_retention_days"
+    );
+    expect(
+      sessionSavePayload({ ...loaded, session_retention_days: null }, loaded)
+    ).toMatchObject({ session_retention_days: null });
+    expect(
+      sessionSavePayload({ ...sessionConfigSlice({}), session_retention_days: 0 }, sessionConfigSlice({}))
+    ).toMatchObject({ session_retention_days: 0 });
   });
 });
 

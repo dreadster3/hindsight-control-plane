@@ -67,6 +67,7 @@ import {
   SESSION_RETENTION_FIELD,
   parseRetentionDays,
   sessionConfigSlice,
+  sessionSavePayload,
   type SessionConfigEdits,
 } from "@/lib/sessions";
 import { Button } from "@/components/ui/button";
@@ -874,7 +875,9 @@ export function BankConfigView() {
     setSessionError(null);
     try {
       // A null clears the bank override server-side, as in the Recall section.
-      await client.updateBankConfig(bankId, { ...sessionEdits });
+      // Retention is only sent when changed from the loaded override.
+      const payload = sessionSavePayload(sessionEdits, sessionConfigSlice(baseOverrides));
+      await client.updateBankConfig(bankId, payload);
       setBaseOverrides((prev) => {
         const next = { ...prev };
         for (const key of [
@@ -1642,12 +1645,13 @@ export function BankConfigView() {
                 aria-label={t("sessionRetentionDaysLabel")}
                 data-testid="session-retention-days"
                 value={sessionEdits.session_retention_days ?? ""}
-                onChange={(e) =>
-                  setSessionEdits((prev) => ({
-                    ...prev,
-                    session_retention_days: parseRetentionDays(e.target.value),
-                  }))
-                }
+                onChange={(e) => {
+                  const days = parseRetentionDays(e.target.value);
+                  // Malformed input (negative, fractional) is ignored, never saved as blank.
+                  if (days !== undefined) {
+                    setSessionEdits((prev) => ({ ...prev, session_retention_days: days }));
+                  }
+                }}
                 placeholder={t("serverDefault")}
               />
             </FieldRow>

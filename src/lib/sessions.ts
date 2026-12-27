@@ -46,10 +46,32 @@ export function sessionConfigSlice(overrides: Record<string, unknown>): SessionC
   return edits;
 }
 
-/** The retention input's text as the value to save: a whole number of days >= 0, else null. */
-export function parseRetentionDays(text: string): number | null {
-  if (!/^\d+$/.test(text.trim())) return null;
-  return parseInt(text.trim(), 10);
+/**
+ * The retention input's text as the value to save: "" inherits (null), a whole number of days
+ * >= 0 is a day count, anything else is malformed (undefined) and must not look like a blank.
+ */
+export function parseRetentionDays(text: string): number | null | undefined {
+  const trimmed = text.trim();
+  if (trimmed === "") return null;
+  if (!/^\d+$/.test(trimmed)) return undefined;
+  return parseInt(trimmed, 10);
+}
+
+/**
+ * The Sessions PATCH body: session_retention_days goes out only when the user changed it from
+ * the loaded override. null (inherit) and 0 (keep forever) are real values, so compare against
+ * the loaded baseline rather than testing truthiness. On a failed config GET the baseline is
+ * null, keeping an untouched blank from clearing a stored override.
+ */
+export function sessionSavePayload(
+  edits: SessionConfigEdits,
+  loaded: SessionConfigEdits
+): Partial<SessionConfigEdits> {
+  const payload: Partial<SessionConfigEdits> = { ...edits };
+  if (edits.session_retention_days === loaded.session_retention_days) {
+    delete payload.session_retention_days;
+  }
+  return payload;
 }
 
 /**
