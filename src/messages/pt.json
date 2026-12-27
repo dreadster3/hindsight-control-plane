@@ -1476,6 +1476,7 @@
     "actionDeletePageNode": "Excluir Nó de Página",
     "actionFileRetain": "Enviar Arquivo",
     "actionUpdateMemory": "Atualizar Memória",
+    "actionInvalidateMemories": "Invalidar Memórias",
     "actionUpdateDocument": "Atualizar Documento",
     "actionDeleteDocument": "Excluir Documento",
     "actionDeleteDocuments": "Excluir Documentos",
