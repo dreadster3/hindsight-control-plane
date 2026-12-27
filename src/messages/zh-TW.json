@@ -1476,6 +1476,7 @@
     "actionDeletePageNode": "刪除頁面節點",
     "actionFileRetain": "上傳檔案",
     "actionUpdateMemory": "更新記憶",
+    "actionInvalidateMemories": "批次作廢記憶",
     "actionUpdateDocument": "更新文件",
     "actionDeleteDocument": "刪除文件",
     "actionDeleteDocuments": "批次刪除文件",
