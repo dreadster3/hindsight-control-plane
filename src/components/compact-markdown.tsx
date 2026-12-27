@@ -41,7 +41,22 @@ export function normalizeMarkdown(input: string): string {
   return out.join("\n");
 }
 
-export function CompactMarkdown({ children, className }: { children: string; className?: string }) {
+/** Images as their alt text: stored session text is untrusted, so a remote image is a
+ *  tracking pixel, not content. */
+function AltTextImage({ alt }: { alt?: string }) {
+  return alt ? <span>{alt}</span> : null;
+}
+
+export function CompactMarkdown({
+  children,
+  className,
+  noImages,
+}: {
+  children: string;
+  className?: string;
+  /** Render images as alt text instead of loading them (session views: untrusted stored text). */
+  noImages?: boolean;
+}) {
   return (
     <div
       className={cn(
@@ -53,6 +68,7 @@ export function CompactMarkdown({ children, className }: { children: string; cla
       <ReactMarkdown
         remarkPlugins={REMARK_PLUGINS}
         components={{
+          ...(noImages ? { img: AltTextImage } : {}),
           h1: (props) => (
             <div
               className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground mt-4 mb-1"
