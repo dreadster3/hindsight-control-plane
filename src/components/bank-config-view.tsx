@@ -400,6 +400,21 @@ function retainSlice(config: Record<string, any>): RetainEdits {
   };
 }
 
+// retain_chunking is sent only when it differs from the loaded value: the
+// resolved config already carries the inherited mode, so re-sending it on any
+// retain save would pin an inherited mode as this bank's override (or clear an
+// override when a server omits the field). An explicit switch to inherit (null)
+// differs from a loaded override and is still sent, so compare, don't test truthiness.
+export function retainSavePayload(
+  edits: RetainEdits,
+  strategies: StrategiesEdits,
+  loadedChunking: string | null
+): Record<string, any> {
+  const payload: Record<string, any> = { ...edits, ...strategies };
+  if (edits.retain_chunking === loadedChunking) delete payload.retain_chunking;
+  return payload;
+}
+
 function strategiesSlice(config: Record<string, any>): StrategiesEdits {
   return {
     retain_default_strategy: config.retain_default_strategy ?? null,
@@ -673,7 +688,11 @@ export function BankConfigView() {
     setRetainSaving(true);
     setRetainError(null);
     try {
-      const payload = { ...retainEdits, ...strategiesEdits };
+      const payload = retainSavePayload(
+        retainEdits,
+        strategiesEdits,
+        retainSlice(baseConfig).retain_chunking
+      );
       await client.updateBankConfig(bankId, payload);
       setBaseConfig((prev) => ({ ...prev, ...payload }));
     } catch (err: any) {
