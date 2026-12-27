@@ -701,7 +701,7 @@ function Prose({ label, text, tone }: { label: string; text: string; tone?: "use
           tone === "user" ? "max-h-[220px]" : "max-h-[420px]"
         )}
       >
-        <CompactMarkdown>{text}</CompactMarkdown>
+        <CompactMarkdown noImages>{text}</CompactMarkdown>
       </div>
     </Section>
   );

@@ -2117,7 +2117,7 @@ function FullTrace({ trace, t }: { trace: NonNullable<SessionThoughtLog["trace"]
  * around it. It was three tabs that opened on the conversation, with the thought itself on the second
  * (2026-12-21); before that, a thought and its moment were two dialogs (2026-12-09).
  */
-function MomentView({
+export function MomentView({
   sessionId,
   check,
   thought,
@@ -2187,13 +2187,13 @@ function MomentView({
         {thought ? (
           <DialogSection title={t("sectionTold")}>
             <div className="rounded-lg bg-muted/50 px-4 py-3">
-              <CompactMarkdown>{thought.text}</CompactMarkdown>
+              <CompactMarkdown noImages>{thought.text}</CompactMarkdown>
             </div>
           </DialogSection>
         ) : check.thought ? (
           <DialogSection title={t("sectionHeld")}>
             <div className="rounded-lg bg-muted/50 px-4 py-3 text-muted-foreground">
-              <CompactMarkdown>{check.thought}</CompactMarkdown>
+              <CompactMarkdown noImages>{check.thought}</CompactMarkdown>
             </div>
             <p className="text-muted-foreground">{did}</p>
             {repeated && <NoteRow note={repeated} t={t} onOpen={onOpen} />}
@@ -2228,7 +2228,7 @@ function MomentView({
             {moment.tool && <span className="mr-1.5 font-mono text-xs">{moment.tool}</span>}
             {moment.text || check.moment || t("contextUnavailable")}
           </p>
-          {(tr?.memories.length || src?.quote) && (
+          {(tr || src?.quote) && (
             <div className="space-y-2 pt-1">
               <p className="text-muted-foreground">{t("sectionRemembered")}</p>
               {/* Every memory the check read, in full: what the thought rests on. */}
@@ -2246,7 +2246,9 @@ function MomentView({
                 <div className="space-y-1">
                   <p className="text-xs text-muted-foreground">{t("dialogQuoted")}</p>
                   <blockquote className="border-l-2 border-border pl-3">
-                    <CompactMarkdown className="text-muted-foreground">{src.quote}</CompactMarkdown>
+                    <CompactMarkdown className="text-muted-foreground" noImages>
+                      {src.quote}
+                    </CompactMarkdown>
                   </blockquote>
                   {src.document_id && (
                     <div className="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">

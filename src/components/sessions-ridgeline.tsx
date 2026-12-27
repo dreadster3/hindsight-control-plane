@@ -8,6 +8,9 @@ import { cn } from "@/lib/utils";
 
 // A "day" runs 4am to 4am, so a late night stays on the row it started on.
 const DAY_START_HOUR = 4;
+/** Most days the chart allocates: all-time keeps the last 366 days, so two sparse buckets years
+ *  apart cannot allocate and smooth every day in between. */
+export const MAX_ACTIVITY_DAYS = 366;
 
 /** How finely time is cut: minutes per bin, smoothing and the hover card's window, in bins. */
 interface Resolution {
@@ -83,10 +86,33 @@ function groupDays(days: Day[], span: RowSpan): Day[] {
   return [...rows.values()];
 }
 
+/** The 4am local that starts the day `ms` belongs to (before 4am is the day before). */
 function dayStart(ms: number): number {
-  const d = new Date(ms - DAY_START_HOUR * 3600_000);
+  const d = new Date(ms);
+  // Calendar arithmetic, not ms: a DST change must not move the 4am boundary.
+  if (d.getHours() < DAY_START_HOUR) d.setDate(d.getDate() - 1);
   d.setHours(DAY_START_HOUR, 0, 0, 0);
   return d.getTime();
+}
+
+/** The 4am start `days` local calendar days away from `start` (negative goes back). */
+function shiftDayStart(start: number, days: number): number {
+  const d = new Date(start);
+  d.setDate(d.getDate() + days);
+  d.setHours(DAY_START_HOUR, 0, 0, 0);
+  return d.getTime();
+}
+
+/** Minutes since the row's 4am start on the local clock; a DST day still lines up with the
+ *  hours axis (the elapsed ms would be off by an hour). */
+function minutesIntoDay(ms: number): number {
+  const d = new Date(ms);
+  const mins =
+    (d.getHours() - DAY_START_HOUR) * 60 +
+    d.getMinutes() +
+    d.getSeconds() / 60 +
+    d.getMilliseconds() / 60_000;
+  return mins < 0 ? mins + 24 * 60 : mins;
 }
 
 /** Gaussian smoothing, so a burst of prompts reads as a hill, not a spike. */
@@ -109,23 +135,30 @@ const mapSeries = (s: Series, f: (xs: number[]) => number[]): Series => ({
 });
 
 /** One row per day. The series are smoothed end to end, so a hill crossing 4am flows on. */
-function buildDays(activity: SessionActivity, res: Resolution): Day[] {
+export function buildDays(activity: SessionActivity, res: Resolution): Day[] {
   const { bins, binMin } = res;
-  const prompts = activity.turns.map((b) => ({ at: Date.parse(b.at), count: b.count }));
-  const thoughts = activity.thoughts.flatMap((b) =>
+  const allPrompts = activity.turns.map((b) => ({ at: Date.parse(b.at), count: b.count }));
+  const allThoughts = activity.thoughts.flatMap((b) =>
     b.verdict === "used" || b.verdict === "known" || b.verdict === "outdated"
       ? [{ at: Date.parse(b.at), verdict: b.verdict as FillKey, count: b.count }]
       : []
   );
   // Both lists come oldest first: the ends are their first and last buckets, no spread of a big list.
-  const ends = [prompts[0], prompts.at(-1), thoughts[0], thoughts.at(-1)].flatMap((b) =>
+  const ends = [allPrompts[0], allPrompts.at(-1), allThoughts[0], allThoughts.at(-1)].flatMap((b) =>
     b ? [b.at] : []
   );
   if (!ends.length) return [];
-  const starts: number[] = [];
   const last = Math.max(...ends);
-  for (let t = dayStart(Math.min(...ends)); t <= last; t = dayStart(t + 30 * 3600_000))
-    starts.push(t);
+  // Bound the allocated window before allocating: all-time keeps at most the last
+  // MAX_ACTIVITY_DAYS days, so a sparse span cannot allocate and smooth every day in between.
+  const earliest = Math.max(
+    dayStart(Math.min(...ends)),
+    shiftDayStart(dayStart(last), -(MAX_ACTIVITY_DAYS - 1))
+  );
+  const prompts = allPrompts.filter((b) => b.at >= earliest);
+  const thoughts = allThoughts.filter((b) => b.at >= earliest);
+  const starts: number[] = [];
+  for (let t = earliest; t <= last; t = shiftDayStart(t, 1)) starts.push(t);
   const index = new Map(starts.map((s, i) => [s, i]));
   const n = starts.length * bins;
   const raw: Series = {
@@ -134,7 +167,7 @@ function buildDays(activity: SessionActivity, res: Resolution): Day[] {
   };
   const at = (ms: number) => {
     const s = dayStart(ms);
-    return index.get(s)! * bins + Math.min(bins - 1, Math.floor((ms - s) / (binMin * 60_000)));
+    return index.get(s)! * bins + Math.min(bins - 1, Math.floor(minutesIntoDay(ms) / binMin));
   };
   for (const b of prompts) raw.prompts[at(b.at)] += b.count;
   for (const b of thoughts) raw.fills[b.verdict][at(b.at)] += b.count;
@@ -242,6 +275,18 @@ export function SessionsRidgeline({
       })
       .then((a) => {
         if (cancelled) return;
+        // An older dataplane can shadow /sessions/activity with a session detail (a session
+        // literally id'd "activity"), which has no bucket arrays: treat it as unavailable.
+        if (
+          !a ||
+          typeof a.bucket_minutes !== "number" ||
+          !Array.isArray(a.turns) ||
+          !Array.isArray(a.thoughts)
+        ) {
+          setActivity(null);
+          setError("Unexpected session activity response");
+          return;
+        }
         setActivity(a);
         setError(null);
       })
@@ -360,7 +405,7 @@ export function SessionsRidgeline({
         : (activity?.thoughts ?? []).flatMap((th, n) => {
             const ms = Date.parse(th.at) + half;
             if (dayStart(ms) !== d.start) return [];
-            const at = (ms - d.start) / (binMin * 60_000);
+            const at = minutesIntoDay(ms) / binMin;
             const i = Math.min(bins - 2, Math.floor(at));
             const v = p[i] + (p[i + 1] - p[i]) * (at - i);
             const fill = FILLS.find((f) => f.key === th.verdict);
