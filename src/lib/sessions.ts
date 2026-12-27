@@ -20,7 +20,18 @@ export const SESSION_CONFIG_FIELDS = [
   ["session_index_tool_output", "sessionIndexToolOutput"],
 ] as const;
 
-export type SessionConfigEdits = Record<(typeof SESSION_CONFIG_FIELDS)[number][0], boolean | null>;
+/**
+ * How many days the bank's session turns, checks and thoughts are kept (0 = forever). Not a
+ * session flag: it is the bank's own, read by the retention sweep.
+ */
+export const SESSION_RETENTION_FIELD = "session_retention_days";
+
+export type SessionConfigEdits = Record<
+  (typeof SESSION_CONFIG_FIELDS)[number][0],
+  boolean | null
+> & {
+  session_retention_days: number | null;
+};
 
 /** The bank's own session overrides; a field it does not override is null (inherit). */
 export function sessionConfigSlice(overrides: Record<string, unknown>): SessionConfigEdits {
@@ -29,7 +40,38 @@ export function sessionConfigSlice(overrides: Record<string, unknown>): SessionC
     const value = overrides[field];
     edits[field] = typeof value === "boolean" ? value : null;
   }
+  const days = overrides[SESSION_RETENTION_FIELD];
+  edits.session_retention_days =
+    typeof days === "number" && Number.isInteger(days) && days >= 0 ? days : null;
   return edits;
+}
+
+/**
+ * The retention input's text as the value to save: "" inherits (null), a whole number of days
+ * >= 0 is a day count, anything else is malformed (undefined) and must not look like a blank.
+ */
+export function parseRetentionDays(text: string): number | null | undefined {
+  const trimmed = text.trim();
+  if (trimmed === "") return null;
+  if (!/^\d+$/.test(trimmed)) return undefined;
+  return parseInt(trimmed, 10);
+}
+
+/**
+ * The Sessions PATCH body: session_retention_days goes out only when the user changed it from
+ * the loaded override. null (inherit) and 0 (keep forever) are real values, so compare against
+ * the loaded baseline rather than testing truthiness. On a failed config GET the baseline is
+ * null, keeping an untouched blank from clearing a stored override.
+ */
+export function sessionSavePayload(
+  edits: SessionConfigEdits,
+  loaded: SessionConfigEdits
+): Partial<SessionConfigEdits> {
+  const payload: Partial<SessionConfigEdits> = { ...edits };
+  if (edits.session_retention_days === loaded.session_retention_days) {
+    delete payload.session_retention_days;
+  }
+  return payload;
 }
 
 /**

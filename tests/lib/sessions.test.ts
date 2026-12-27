@@ -13,8 +13,10 @@ import {
   momentContext,
   pipelineCounts,
   reachedStart,
+  parseRetentionDays,
   relativeTime,
   sessionConfigSlice,
+  sessionSavePayload,
   sessionFlow,
   thoughtSummary,
   toolChip,
@@ -262,7 +264,41 @@ describe("bank session defaults", () => {
       session_thoughts: true,
       session_drop_saved_turns: null,
       session_index_tool_output: null,
+      session_retention_days: null,
     });
+  });
+
+  it("keeps the bank's retention only as a whole number of days, 0 meaning forever", () => {
+    expect(sessionConfigSlice({ session_retention_days: 45 }).session_retention_days).toBe(45);
+    expect(sessionConfigSlice({ session_retention_days: 0 }).session_retention_days).toBe(0);
+    for (const bad of [-1, 2.5, "30", null]) {
+      expect(sessionConfigSlice({ session_retention_days: bad }).session_retention_days).toBeNull();
+    }
+  });
+
+  it("reads the retention input as whole days, blank as inherit, malformed as invalid", () => {
+    expect(parseRetentionDays("30")).toBe(30);
+    expect(parseRetentionDays(" 0 ")).toBe(0);
+    expect(parseRetentionDays("")).toBeNull();
+    expect(parseRetentionDays("   ")).toBeNull();
+    for (const bad of ["-1", "2.5", "abc", "NaN", "1e3"]) {
+      expect(parseRetentionDays(bad)).toBeUndefined();
+    }
+  });
+
+  it("sends retention only when it changed from the loaded override", () => {
+    const loaded = sessionConfigSlice({ session_retention_days: 0 });
+    const toggled = { ...loaded, session_thoughts: true };
+    expect(sessionSavePayload(toggled, loaded)).not.toHaveProperty("session_retention_days");
+    expect(sessionSavePayload(sessionConfigSlice({}), sessionConfigSlice({}))).not.toHaveProperty(
+      "session_retention_days"
+    );
+    expect(
+      sessionSavePayload({ ...loaded, session_retention_days: null }, loaded)
+    ).toMatchObject({ session_retention_days: null });
+    expect(
+      sessionSavePayload({ ...sessionConfigSlice({}), session_retention_days: 0 }, sessionConfigSlice({}))
+    ).toMatchObject({ session_retention_days: 0 });
   });
 });
 

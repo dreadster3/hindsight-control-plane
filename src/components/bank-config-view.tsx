@@ -62,7 +62,14 @@ import {
   textToScopes,
 } from "@/lib/observations-config";
 import { RECALL_FIELDS, recallSlice, type RecallEdits } from "@/lib/recall-config";
-import { SESSION_CONFIG_FIELDS, sessionConfigSlice, type SessionConfigEdits } from "@/lib/sessions";
+import {
+  SESSION_CONFIG_FIELDS,
+  SESSION_RETENTION_FIELD,
+  parseRetentionDays,
+  sessionConfigSlice,
+  sessionSavePayload,
+  type SessionConfigEdits,
+} from "@/lib/sessions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -557,6 +564,8 @@ export function BankConfigView() {
   const [docStorageEdits, setDocStorageEdits] = useState<DocStorageEdits>(docStorageSlice({}));
   const [recallEdits, setRecallEdits] = useState<RecallEdits>(recallSlice({}));
   const [sessionEdits, setSessionEdits] = useState<SessionConfigEdits>(sessionConfigSlice({}));
+  // Raw retention text, so an invalid draft stays visible and blocks the Sessions save.
+  const [retentionInput, setRetentionInput] = useState({ text: "", invalid: false });
   const [mentalModelsEdits, setMentalModelsEdits] = useState<MentalModelsEdits>(
     mentalModelsSlice({})
   );
@@ -674,7 +683,15 @@ export function BankConfigView() {
       setAuditEdits(auditSlice(overrides));
       setDocStorageEdits(docStorageSlice(overrides));
       setRecallEdits(recallSlice(overrides));
-      setSessionEdits(sessionConfigSlice(overrides));
+      const sessions = sessionConfigSlice(overrides);
+      setSessionEdits(sessions);
+      setRetentionInput({
+        text:
+          sessions.session_retention_days === null
+            ? ""
+            : String(sessions.session_retention_days),
+        invalid: false,
+      });
       setMentalModelsEdits(mentalModelsSlice(overrides));
     } catch (err) {
       console.error("Failed to load bank data:", err);
@@ -884,15 +901,20 @@ export function BankConfigView() {
   };
 
   const saveSessions = async () => {
-    if (!bankId) return;
+    if (!bankId || retentionInput.invalid) return;
     setSessionSaving(true);
     setSessionError(null);
     try {
       // A null clears the bank override server-side, as in the Recall section.
-      await client.updateBankConfig(bankId, { ...sessionEdits });
+      // Retention is only sent when changed from the loaded override.
+      const payload = sessionSavePayload(sessionEdits, sessionConfigSlice(baseOverrides));
+      await client.updateBankConfig(bankId, payload);
       setBaseOverrides((prev) => {
         const next = { ...prev };
-        for (const [key] of SESSION_CONFIG_FIELDS) {
+        for (const key of [
+          ...SESSION_CONFIG_FIELDS.map(([k]) => k),
+          SESSION_RETENTION_FIELD,
+        ] as const) {
           if (sessionEdits[key] === null) delete next[key];
           else next[key] = sessionEdits[key];
         }
@@ -1628,6 +1650,7 @@ export function BankConfigView() {
             error={sessionError}
             dirty={sessionDirty}
             saving={sessionSaving}
+            saveDisabled={retentionInput.invalid}
             onSave={saveSessions}
           >
             {SESSION_CONFIG_FIELDS.map(([field, key]) => (
@@ -1640,6 +1663,48 @@ export function BankConfigView() {
                 inherited={field in baseOverrides ? null : !!baseConfig[field]}
               />
             ))}
+            {/* How long the bank keeps its session turns (session_retention_days, 0 = forever);
+                empty inherits HINDSIGHT_API_SESSION_RETENTION_DAYS. */}
+            <FieldRow
+              label={t("sessionRetentionDaysLabel")}
+              description={t("sessionRetentionDaysDescription")}
+            >
+              <div className="space-y-1">
+                <Input
+                  type="number"
+                  min={0}
+                  step={1}
+                  inputMode="numeric"
+                  aria-label={t("sessionRetentionDaysLabel")}
+                  aria-invalid={retentionInput.invalid}
+                  data-testid="session-retention-days"
+                  className={
+                    retentionInput.invalid
+                      ? "border-destructive focus-visible:ring-destructive"
+                      : undefined
+                  }
+                  value={retentionInput.text}
+                  onInput={(e) => {
+                    // onInput, not onChange: React's onChange dedupes by .value, so
+                    // badInput transitions where value stays "" would be dropped.
+                    // A native number input reports an incomplete exponent ("0e") as
+                    // value "" with badInput set; that is not a clear to inherit.
+                    const text = e.currentTarget.value;
+                    const days = e.currentTarget.validity?.badInput
+                      ? undefined
+                      : parseRetentionDays(text);
+                    setRetentionInput({ text, invalid: days === undefined });
+                    if (days !== undefined) {
+                      setSessionEdits((prev) => ({ ...prev, session_retention_days: days }));
+                    }
+                  }}
+                  placeholder={t("serverDefault")}
+                />
+                {retentionInput.invalid && (
+                  <p className="text-xs text-destructive">{t("sessionRetentionDaysInvalid")}</p>
+                )}
+              </div>
+            </FieldRow>
           </ConfigSection>
         )}
 
@@ -2281,6 +2346,7 @@ export function ConfigSection({
   error,
   dirty,
   saving,
+  saveDisabled,
   onSave,
   action,
 }: {
@@ -2290,6 +2356,8 @@ export function ConfigSection({
   error: string | null;
   dirty: boolean;
   saving: boolean;
+  /** Blocks saving while a field in the section is invalid. */
+  saveDisabled?: boolean;
   /** Omit for a section whose controls apply immediately — it then has no Save footer. */
   onSave?: () => void;
   /** Rendered opposite the heading — used by Retain for the prompt tester. */
@@ -2317,7 +2385,7 @@ export function ConfigSection({
         )}
         {onSave && (
           <div className="px-6 py-4 flex justify-end border-t border-border/40">
-            <Button size="sm" disabled={!dirty || saving} onClick={onSave}>
+            <Button size="sm" disabled={!dirty || saving || saveDisabled} onClick={onSave}>
               {saving ? (
                 <>
                   <Spinner size="sm" className="mr-2" />
