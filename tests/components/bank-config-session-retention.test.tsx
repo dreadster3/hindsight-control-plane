@@ -78,6 +78,12 @@ const saveSessions = async () => {
   fireEvent.click(await sessionSaveButton());
 };
 
+/** Native input event for the controlled retention field, with validity state. */
+const inputValue = (input: HTMLInputElement, value: string, badInput = false) => {
+  Object.defineProperty(input, "validity", { configurable: true, value: { badInput } });
+  fireEvent.input(input, { target: { value } });
+};
+
 const savedPayload = async () => {
   await waitFor(() => expect(api.updateBankConfig).toHaveBeenCalled());
   expect(api.updateBankConfig.mock.calls[0][0]).toBe("agents");
@@ -125,7 +131,7 @@ describe("BankConfigView session retention save payload", () => {
 
     const input = await retentionInput();
     expect(input.value).toBe("0");
-    fireEvent.change(input, { target: { value: "" } });
+    inputValue(input, "");
     await saveSessions();
 
     const payload = await savedPayload();
@@ -137,7 +143,7 @@ describe("BankConfigView session retention save payload", () => {
 
     const input = await retentionInput();
     expect(input.value).toBe("");
-    fireEvent.change(input, { target: { value: "0" } });
+    inputValue(input, "0");
     await saveSessions();
 
     const payload = await savedPayload();
@@ -150,9 +156,9 @@ describe("BankConfigView session retention save payload", () => {
     const input = await retentionInput();
     expect(input.value).toBe("0");
 
-    fireEvent.change(input, { target: { value: "30" } });
+    inputValue(input, "30");
     expect(input.value).toBe("30");
-    fireEvent.change(input, { target: { value: "2.5" } });
+    inputValue(input, "2.5");
     expect(input.value).toBe("2.5");
 
     const blockedSave = await sessionSaveButton();
@@ -160,7 +166,7 @@ describe("BankConfigView session retention save payload", () => {
     fireEvent.click(blockedSave);
     expect(api.updateBankConfig).not.toHaveBeenCalled();
 
-    fireEvent.change(input, { target: { value: "45" } });
+    inputValue(input, "45");
     expect(input.value).toBe("45");
     const save = await sessionSaveButton();
     expect(save.disabled).toBe(false);
@@ -174,27 +180,58 @@ describe("BankConfigView session retention save payload", () => {
     renderView({ session_retention_days: 0 }, { session_retention_days: 0 });
 
     const input = await retentionInput();
-    fireEvent.change(input, { target: { value: "30" } });
+    inputValue(input, "30");
 
     // An incomplete exponent ("0e") leaves value "" but sets badInput.
-    Object.defineProperty(input, "validity", { configurable: true, value: { badInput: true } });
-    fireEvent.change(input, { target: { value: "" } });
+    inputValue(input, "", true);
 
     const blockedSave = await sessionSaveButton();
     expect(blockedSave.disabled).toBe(true);
     fireEvent.click(blockedSave);
     expect(api.updateBankConfig).not.toHaveBeenCalled();
 
-    Object.defineProperty(input, "validity", { configurable: true, value: { badInput: false } });
-    fireEvent.change(input, { target: { value: "5" } });
-    expect((await sessionSaveButton()).disabled).toBe(false);
-
-    // A true blank (no badInput) is still an intentional clear to inherit.
-    fireEvent.change(input, { target: { value: "" } });
+    // Clearing the bad draft leaves value "" again; that is still a real clear.
+    inputValue(input, "", false);
     expect((await sessionSaveButton()).disabled).toBe(false);
     await saveSessions();
 
     const payload = await savedPayload();
     expect(payload.session_retention_days).toBeNull();
+  });
+
+  it("sets and clears invalid for a value-unchanged badInput event on a blank field", async () => {
+    renderView({}, { session_retention_days: 30 });
+
+    const input = await retentionInput();
+    expect(input.value).toBe("");
+    await toggleThoughts();
+    expect((await sessionSaveButton()).disabled).toBe(false);
+
+    // Blank -> badInput: value stays "" on both sides, so onChange would drop it.
+    inputValue(input, "", true);
+    expect(input.getAttribute("aria-invalid")).toBe("true");
+    expect((await sessionSaveButton()).disabled).toBe(true);
+
+    // Clearing badInput keeps value "" again; the invalid flag must clear.
+    inputValue(input, "", false);
+    expect(input.getAttribute("aria-invalid")).toBe("false");
+    expect((await sessionSaveButton()).disabled).toBe(false);
+  });
+
+  it("clears invalid when a badInput draft is cleared without a valid intermediate value", async () => {
+    renderView({ session_retention_days: 30 }, { session_retention_days: 30 });
+
+    const input = await retentionInput();
+    expect(input.value).toBe("30");
+
+    // "0e" is reported as value "" with badInput set.
+    inputValue(input, "0");
+    inputValue(input, "", true);
+    expect((await sessionSaveButton()).disabled).toBe(true);
+
+    // Direct clear to "" (same value as the badInput event) must not stay stuck.
+    inputValue(input, "", false);
+    expect((await sessionSaveButton()).disabled).toBe(false);
+    expect(input.getAttribute("aria-invalid")).toBe("false");
   });
 });

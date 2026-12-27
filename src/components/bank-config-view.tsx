@@ -1663,11 +1663,13 @@ export function BankConfigView() {
                       : undefined
                   }
                   value={retentionInput.text}
-                  onChange={(e) => {
+                  onInput={(e) => {
+                    // onInput, not onChange: React's onChange dedupes by .value, so
+                    // badInput transitions where value stays "" would be dropped.
                     // A native number input reports an incomplete exponent ("0e") as
                     // value "" with badInput set; that is not a clear to inherit.
-                    const text = e.target.value;
-                    const days = e.target.validity?.badInput
+                    const text = e.currentTarget.value;
+                    const days = e.currentTarget.validity?.badInput
                       ? undefined
                       : parseRetentionDays(text);
                     setRetentionInput({ text, invalid: days === undefined });
