@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.5.0](https://github.com/dreadster3/hindsight-control-plane/compare/v0.4.0...v0.5.0) (2026-12-27)
+
+
+### Features
+
+* **kb:** hide original when dropped ([#89](https://github.com/dreadster3/hindsight-control-plane/issues/89)) ([335ed7d](https://github.com/dreadster3/hindsight-control-plane/commit/335ed7da2410603c7bfc72b2642d3d9bf6c1f995))
+* **retain:** chunking mode config ([#90](https://github.com/dreadster3/hindsight-control-plane/issues/90)) ([3a2b848](https://github.com/dreadster3/hindsight-control-plane/commit/3a2b8480a7d75c92e9921cbb91cf44182c7d01c6))
+* **sessions:** per-bank retention days ([#91](https://github.com/dreadster3/hindsight-control-plane/issues/91)) ([fed581b](https://github.com/dreadster3/hindsight-control-plane/commit/fed581bf86ce1c5044c5897934585722be09f8a1))
+* **sessions:** ridgeline chart, trace polish ([#92](https://github.com/dreadster3/hindsight-control-plane/issues/92)) ([af12fa7](https://github.com/dreadster3/hindsight-control-plane/commit/af12fa73f624d45448739f619cdfd60f49b557f4))
+* **ui:** audit invalidate action label ([#87](https://github.com/dreadster3/hindsight-control-plane/issues/87)) ([9e2eb5a](https://github.com/dreadster3/hindsight-control-plane/commit/9e2eb5a2a5165355d0e99c6ba83c0ea1220f8ff8))
+* **ui:** omo harness logo ([#88](https://github.com/dreadster3/hindsight-control-plane/issues/88)) ([2a02d37](https://github.com/dreadster3/hindsight-control-plane/commit/2a02d372ea9655d85c7ad762a21187090864c29d))
+
 ## [0.4.0](https://github.com/dreadster3/hindsight-control-plane/compare/v0.3.0...v0.4.0) (2026-12-19)
 
 
