@@ -72,6 +72,8 @@ export interface KnowledgeDocument {
   created_at: string | null;
   updated_at: string | null;
   document_url: string;
+  /** Whether the original file is stored; absent on older dataplanes, where it is kept. */
+  has_original?: boolean;
 }
 
 export interface KnowledgePassage {
