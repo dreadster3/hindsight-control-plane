@@ -1,0 +1,7 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "description": "Pin npm for lock file maintenance to a version that preserves optional platform (libc/musl) deps in package-lock.json (npm >=11.11.0 includes npm/cli#8184 and #9025).",
+  "constraints": {
+    "npm": "11.21.3"
+  }
+}
