@@ -679,6 +679,7 @@
     "sessionIndexToolOutputDescription": "Les sorties d'outils sont trouvables par la recherche de sessions. Désactivé : elles sont conservées, mais la recherche les ignore.",
     "sessionIndexToolOutputLabel": "Rechercher dans les sorties d'outils",
     "sessionRetentionDaysDescription": "Durée de conservation des tours, vérifications et pensées des sessions. 0 les conserve indéfiniment. Un tour pas encore enregistré en mémoire n'est jamais supprimé. Vide : la valeur par défaut du serveur.",
+    "sessionRetentionDaysInvalid": "Saisissez un nombre entier de jours (0 ou plus) ou laissez vide.",
     "sessionRetentionDaysLabel": "Conserver les tours (jours)",
     "sessionThoughtsDescription": "Hindsight suit la session et signale à l'agent, au bon moment, ce que la mémoire sait.",
     "sessionThoughtsLabel": "Pensées",

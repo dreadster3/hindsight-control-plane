@@ -679,6 +679,7 @@
     "sessionIndexToolOutputDescription": "A saída das ferramentas aparece na pesquisa de sessões. Desativado: ela continua guardada, mas a pesquisa a ignora.",
     "sessionIndexToolOutputLabel": "Pesquisar na saída das ferramentas",
     "sessionRetentionDaysDescription": "Por quanto tempo os turnos, verificações e pensamentos das sessões são mantidos. 0 os mantém para sempre. Um turno ainda não salvo na memória nunca é removido. Vazio: o padrão do servidor.",
+    "sessionRetentionDaysInvalid": "Informe um número inteiro de dias (0 ou mais) ou deixe em branco.",
     "sessionRetentionDaysLabel": "Manter turnos por (dias)",
     "sessionThoughtsDescription": "O Hindsight acompanha a sessão e diz ao agente o que a memória sabe no momento certo.",
     "sessionThoughtsLabel": "Pensamentos",

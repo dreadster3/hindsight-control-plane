@@ -679,6 +679,7 @@
     "sessionIndexToolOutputDescription": "Tool outputs can be found by session search. Off: they are kept, but search skips them.",
     "sessionIndexToolOutputLabel": "Search tool output",
     "sessionRetentionDaysDescription": "How long the session turns, checks and thoughts are kept. 0 keeps them forever. A turn not saved into memory yet is never removed. Empty uses the server default.",
+    "sessionRetentionDaysInvalid": "Enter a whole number of days (0 or more), or leave blank.",
     "sessionRetentionDaysLabel": "Keep turns for (days)",
     "sessionThoughtsDescription": "Hindsight follows the session and tells the agent what memory knows at the right moment.",
     "sessionThoughtsLabel": "Thoughts",

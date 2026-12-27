@@ -71,9 +71,11 @@ const sessionSection = async () =>
 const retentionInput = async () =>
   (await screen.findByTestId("session-retention-days")) as HTMLInputElement;
 
+const sessionSaveButton = async () =>
+  within(await sessionSection()).getByRole("button", { name: "saveChanges" }) as HTMLButtonElement;
+
 const saveSessions = async () => {
-  const section = await sessionSection();
-  fireEvent.click(within(section).getByRole("button", { name: "saveChanges" }));
+  fireEvent.click(await sessionSaveButton());
 };
 
 const savedPayload = async () => {
@@ -142,19 +144,57 @@ describe("BankConfigView session retention save payload", () => {
     expect(payload.session_retention_days).toBe(0);
   });
 
-  it("ignores malformed input instead of clearing the loaded override", async () => {
+  it("blocks save on an invalid draft, then saves the corrected value", async () => {
     renderView({ session_retention_days: 0 }, { session_retention_days: 0 });
 
     const input = await retentionInput();
-    fireEvent.change(input, { target: { value: "-1" } });
-    expect(input.value).toBe("0");
-    fireEvent.change(input, { target: { value: "2.5" } });
     expect(input.value).toBe("0");
 
-    await toggleThoughts();
+    fireEvent.change(input, { target: { value: "30" } });
+    expect(input.value).toBe("30");
+    fireEvent.change(input, { target: { value: "2.5" } });
+    expect(input.value).toBe("2.5");
+
+    const blockedSave = await sessionSaveButton();
+    expect(blockedSave.disabled).toBe(true);
+    fireEvent.click(blockedSave);
+    expect(api.updateBankConfig).not.toHaveBeenCalled();
+
+    fireEvent.change(input, { target: { value: "45" } });
+    expect(input.value).toBe("45");
+    const save = await sessionSaveButton();
+    expect(save.disabled).toBe(false);
     await saveSessions();
 
     const payload = await savedPayload();
-    expect(payload).not.toHaveProperty("session_retention_days");
+    expect(payload.session_retention_days).toBe(45);
+  });
+
+  it("treats badInput as invalid rather than a clear, while a true blank still sends null", async () => {
+    renderView({ session_retention_days: 0 }, { session_retention_days: 0 });
+
+    const input = await retentionInput();
+    fireEvent.change(input, { target: { value: "30" } });
+
+    // An incomplete exponent ("0e") leaves value "" but sets badInput.
+    Object.defineProperty(input, "validity", { configurable: true, value: { badInput: true } });
+    fireEvent.change(input, { target: { value: "" } });
+
+    const blockedSave = await sessionSaveButton();
+    expect(blockedSave.disabled).toBe(true);
+    fireEvent.click(blockedSave);
+    expect(api.updateBankConfig).not.toHaveBeenCalled();
+
+    Object.defineProperty(input, "validity", { configurable: true, value: { badInput: false } });
+    fireEvent.change(input, { target: { value: "5" } });
+    expect((await sessionSaveButton()).disabled).toBe(false);
+
+    // A true blank (no badInput) is still an intentional clear to inherit.
+    fireEvent.change(input, { target: { value: "" } });
+    expect((await sessionSaveButton()).disabled).toBe(false);
+    await saveSessions();
+
+    const payload = await savedPayload();
+    expect(payload.session_retention_days).toBeNull();
   });
 });
