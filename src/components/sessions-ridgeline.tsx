@@ -115,6 +115,25 @@ function minutesIntoDay(ms: number): number {
   return mins < 0 ? mins + 24 * 60 : mins;
 }
 
+/** A bucket entry the chart can read: non-null, with a timestamp and a count. */
+function isCountBucket(b: unknown): b is { at: string; count: number } {
+  return (
+    typeof b === "object" &&
+    b !== null &&
+    typeof (b as Record<string, unknown>).at === "string" &&
+    typeof (b as Record<string, unknown>).count === "number"
+  );
+}
+
+/** A thought bucket also carries its verdict: one of the known strings, or null. */
+function isThoughtBucket(b: unknown): b is { at: string; count: number; verdict: string | null } {
+  return (
+    isCountBucket(b) &&
+    ((b as Record<string, unknown>).verdict === null ||
+      typeof (b as Record<string, unknown>).verdict === "string")
+  );
+}
+
 /** Gaussian smoothing, so a burst of prompts reads as a hill, not a spike. */
 function smooth(xs: number[], sigma: number): number[] {
   const r = sigma * 3;
@@ -281,7 +300,9 @@ export function SessionsRidgeline({
           !a ||
           typeof a.bucket_minutes !== "number" ||
           !Array.isArray(a.turns) ||
-          !Array.isArray(a.thoughts)
+          !Array.isArray(a.thoughts) ||
+          !a.turns.every(isCountBucket) ||
+          !a.thoughts.every(isThoughtBucket)
         ) {
           setActivity(null);
           setError("Unexpected session activity response");
@@ -456,6 +477,8 @@ export function SessionsRidgeline({
   const dateFmt = new Intl.DateTimeFormat(locale, { month: "short", day: "numeric" });
   const monthFmt = new Intl.DateTimeFormat(locale, { month: "short", year: "numeric" });
   const timeFmt = new Intl.DateTimeFormat(locale, { hour: "numeric", minute: "2-digit" });
+  // Bin boundaries are wall-clock positions on the 4am axis, not elapsed ms from the row start.
+  const binTime = (bin: number) => new Date(2000, 0, 1, DAY_START_HOUR, bin * binMin);
   const hourFmt = new Intl.DateTimeFormat(locale, { hour: "numeric" });
   const longDateFmt = new Intl.DateTimeFormat(locale, {
     weekday: "long",
@@ -476,8 +499,8 @@ export function SessionsRidgeline({
     const to = Math.min(bins - 1, hover.bin + res.tipHalf);
     const sum = (xs: number[]) => xs.slice(from, to + 1).reduce((a, b) => a + b, 0);
     tip = {
-      from: hd.start + from * binMin * 60_000,
-      to: hd.start + (to + 1) * binMin * 60_000,
+      from: binTime(from),
+      to: binTime(to + 1),
       prompts: sum(hd.raw.prompts),
       fills: FILLS.map((f) => ({ ...f, n: sum(hd.raw.fills[f.key]) })),
     };
@@ -671,9 +694,7 @@ export function SessionsRidgeline({
               textAnchor="middle"
               className="fill-muted-foreground text-[11px]"
             >
-              {(stepMin < 60 ? timeFmt : hourFmt).format(
-                new Date(2000, 0, 1, DAY_START_HOUR, b * binMin)
-              )}
+              {(stepMin < 60 ? timeFmt : hourFmt).format(binTime(b))}
             </text>
           ))}
           {hover && (
